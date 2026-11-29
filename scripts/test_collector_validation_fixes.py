@@ -51,7 +51,7 @@ def test_oracle_country_filter_is_applied_client_side() -> None:
 
 def test_oracle_detail_fetch_is_bounded_and_fault_tolerant() -> None:
     rows = {"items": [{"requisitionList": [
-        {"Id": "1", "Title": "Software Engineer", "PrimaryLocationCountry": "IN", "ShortDescriptionStr": "Already described."},
+        {"Id": "1", "Title": "Software Engineer", "PrimaryLocationCountry": "IN", "ExternalDescription": "Already described."},  # the full text, not a summary line
         {"Id": "2", "Title": "Backend Engineer", "PrimaryLocationCountry": "IN"},
         {"Id": "3", "Title": "Data Engineer", "PrimaryLocationCountry": "IN"},
         {"Id": "4", "Title": "Platform Engineer", "PrimaryLocationCountry": "IN"},

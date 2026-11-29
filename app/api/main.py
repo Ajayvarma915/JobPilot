@@ -65,6 +65,7 @@ from app.services.source_health import (
 from app.services.target_role_policy import (
     early_career_title_exclusion,
     extract_minimum_experience_years,
+    required_experience_years,
     is_india_or_remote_eligible,
     matches_software_role_family,
     requires_phd,
@@ -601,7 +602,7 @@ def _is_early_career_suitable(
     if _requires_phd(description):
         return False
 
-    required_years = _extract_required_experience_years(description)
+    required_years = required_experience_years(title, description)
     if (
         required_years is not None
         and required_years > _maximum_early_career_years()

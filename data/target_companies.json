@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "JobPilot's curated 30-company India software-engineering target registry. A provider is marked active only when its official public board mapping has been verified; unknown board identifiers are intentionally not guessed.",
+  "description": "JobPilot's target registry of product companies for software roles in India. A provider is marked active only when the employer's own site shows that the job board is theirs; unknown board identifiers are intentionally not guessed.",
   "candidate": {
     "experience_start_date": "2025-09-18",
     "maximum_required_years": 2,
@@ -199,18 +199,25 @@
       "careers_url": "https://careers.salesforce.com/en/jobs/",
       "integration": {
         "provider": "workday",
-        "status": "configured_needs_live_validation",
-        "verified": false,
+        "status": "active",
+        "verified": true,
         "settings": {
           "tenant": "salesforce",
           "site": "External_Career_Site",
           "host": "https://salesforce.wd12.myworkdayjobs.com",
           "locale": "en-US",
           "page_size": 20,
-          "max_pages": 85
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "CF_-_REC_-_LRV_-_Job_Posting_Anchor_-_Country_from_Job_Posting_Location_Extended": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
         },
         "discovered_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site",
-        "notes": "Workday CXS answers for tenant 'salesforce' (1,609 postings on 2026-11-15). NOT verified: the official careers page does not expose the link statically, and the board is global, so a full dry run would make one detail request per posting. Do a dry run only after detail fetching is limited to India software roles."
+        "notes": "Ownership: the Apply button on a salesforce.com careers job page opens this Workday site (seen in a browser). India filter keeps the global board small. Dry run: 108 India jobs, all with descriptions.",
+        "validated_at": "2026-11-29"
       }
     },
     {
@@ -273,15 +280,16 @@
       "careers_url": "https://careers.servicenow.com/",
       "integration": {
         "provider": "smartrecruiters",
-        "status": "configured_needs_live_validation",
-        "verified": false,
+        "status": "active",
+        "verified": true,
         "settings": {
           "company_identifier": "ServiceNow",
           "fetch_details": true,
           "max_detail_fetch": 300
         },
         "discovered_url": "https://jobs.smartrecruiters.com/ServiceNow",
-        "notes": "SmartRecruiters company 'ServiceNow' (posting metadata names the company). Live dry run 2026-11-15 with detail fetching: 80 India postings, 80/80 descriptions, 0 eligible candidates now. NOT promoted: ownership evidence is only the SmartRecruiters company name (jobs link to jobs.smartrecruiters.com, not servicenow.com). Confirm an Apply link on careers.servicenow.com lands on jobs.smartrecruiters.com/ServiceNow, then set verified=true."
+        "notes": "Ownership: job pages on careers.servicenow.com link to jobs.smartrecruiters.com/ServiceNow. Dry run: 75 India jobs, all with descriptions.",
+        "validated_at": "2026-11-29"
       }
     },
     {
@@ -745,6 +753,391 @@
         "verified": false,
         "discovered_url": "https://qualcomm.wd12.myworkdayjobs.com/External/job/Bangalore-IND/Associate-Engineer_3098178",
         "notes": "Checked live on 18 Nov 2026: Qualcomm's Workday board answers the public job-list request with 0 jobs, and careers.qualcomm.com (Eightfold) refuses API access (403 Not authorized), so there is no public list JobPilot may read. Single job pages ARE readable: use 'Add a job by link' on the Discover screen for a Qualcomm job (for example a referral)."
+      }
+    },
+    {
+      "id": "airbnb",
+      "name": "Airbnb",
+      "priority": 2,
+      "website": "https://www.airbnb.com",
+      "careers_url": "https://careers.airbnb.com/positions/",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "airbnb"
+        },
+        "discovered_url": "https://job-boards.greenhouse.io/airbnb",
+        "notes": "Ownership: job links are on careers.airbnb.com. Dry run: 200 jobs, all with descriptions, 12 in India.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "priority": 2,
+      "website": "https://www.snowflake.com",
+      "careers_url": "https://careers.snowflake.com/us/en",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "snowflake"
+        },
+        "discovered_url": "https://jobs.ashbyhq.com/snowflake",
+        "notes": "Ownership: apply links on careers.snowflake.com go to jobs.ashbyhq.com/snowflake. Dry run: 380 jobs, 12 in India.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "cisco",
+      "name": "Cisco",
+      "priority": 2,
+      "website": "https://www.cisco.com",
+      "careers_url": "https://careers.cisco.com/global/en",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "cisco",
+          "site": "Cisco_Careers",
+          "host": "https://cisco.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "discovered_url": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers",
+        "notes": "Ownership: a job page on careers.cisco.com applies through this Workday site (seen in a browser). India offices are picked from the site's location filter on each run. Dry run: 323 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "priority": 2,
+      "website": "https://www.oracle.com",
+      "careers_url": "https://careers.oracle.com/en/sites/jobsearch/jobs",
+      "integration": {
+        "provider": "oracle_hcm",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "base_url": "https://eeho.fa.us2.oraclecloud.com",
+          "site_number": "CX_45001",
+          "language": "en",
+          "country_code": "IN",
+          "page_size": 100,
+          "max_pages": 30,
+          "fetch_details": true,
+          "max_detail_fetch": 600
+        },
+        "discovered_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_45001",
+        "notes": "Ownership: careers.oracle.com is built on this host and site number. Dry run: 180 India jobs, all with descriptions.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "visa",
+      "name": "Visa",
+      "priority": 2,
+      "website": "https://www.visa.com",
+      "careers_url": "https://corporate.visa.com/en/jobs/",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "visa",
+          "site": "Visa",
+          "host": "https://visa.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "discovered_url": "https://visa.wd5.myworkdayjobs.com/Visa",
+        "notes": "Ownership: corporate.visa.com/en/jobs redirects to this Workday site. India filter. Dry run: 96 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "mastercard",
+      "name": "Mastercard",
+      "priority": 2,
+      "website": "https://www.mastercard.com",
+      "careers_url": "https://careers.mastercard.com/us/en",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "mastercard",
+          "site": "CorporateCareers",
+          "host": "https://mastercard.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "discovered_url": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers",
+        "notes": "Ownership: apply links on careers.mastercard.com go to this Workday site. India offices are picked on each run. Dry run: 127 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "walmart",
+      "name": "Walmart Global Tech",
+      "priority": 2,
+      "website": "https://tech.walmart.com",
+      "careers_url": "https://tech.walmart.com/content/walmart-global-tech/en_us/careers.html",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "walmart",
+          "site": "WalmartExternal",
+          "host": "https://walmart.wd504.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "discovered_url": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal",
+        "notes": "Ownership: linked from the tech.walmart.com careers page. India filter. Dry run: 193 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "expedia",
+      "name": "Expedia Group",
+      "priority": 2,
+      "website": "https://www.expediagroup.com",
+      "careers_url": "https://careers.expediagroup.com/jobs/",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "expedia",
+          "site": "search",
+          "host": "https://expedia.wd108.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "discovered_url": "https://expedia.wd108.myworkdayjobs.com/search",
+        "notes": "Ownership: linked from careers.expediagroup.com. India offices are picked on each run. Dry run: 11 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "redhat",
+      "name": "Red Hat",
+      "priority": 2,
+      "website": "https://www.redhat.com",
+      "careers_url": "https://www.redhat.com/en/jobs",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "redhat",
+          "site": "jobs",
+          "host": "https://redhat.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "a": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "discovered_url": "https://redhat.wd5.myworkdayjobs.com/jobs",
+        "notes": "Ownership: linked from redhat.com/en/jobs. India filter. Dry run: 6 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "arista",
+      "name": "Arista Networks",
+      "priority": 2,
+      "website": "https://www.arista.com",
+      "careers_url": "https://www.arista.com/en/careers",
+      "integration": {
+        "provider": "smartrecruiters",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "company_identifier": "AristaNetworks",
+          "fetch_details": true,
+          "max_detail_fetch": 300
+        },
+        "discovered_url": "https://jobs.smartrecruiters.com/AristaNetworks",
+        "notes": "Ownership: arista.com/en/careers shows its openings with SmartRecruiters' widget for company code AristaNetworks. Dry run: 25 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung R&D India",
+      "priority": 2,
+      "website": "https://research.samsung.com",
+      "careers_url": "https://research.samsung.com/careers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "sec",
+          "site": "Samsung_Careers",
+          "host": "https://sec.wd3.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Location_Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "discovered_url": "https://sec.wd3.myworkdayjobs.com/Samsung_Careers",
+        "notes": "Ownership: linked from research.samsung.com/careers. India filter. Dry run: 30 India jobs.",
+        "validated_at": "2026-11-29"
+      }
+    },
+    {
+      "id": "cohesity",
+      "name": "Cohesity",
+      "priority": 2,
+      "website": "https://www.cohesity.com",
+      "careers_url": "https://www.cohesity.com/company/careers/",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and the public Greenhouse, Lever, Ashby and SmartRecruiters APIs showed no board. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "mathworks",
+      "name": "MathWorks",
+      "priority": 2,
+      "website": "https://www.mathworks.com",
+      "careers_url": "https://www.mathworks.com/company/jobs/opportunities.html",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and no public board was found. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "akamai",
+      "name": "Akamai",
+      "priority": 2,
+      "website": "https://www.akamai.com",
+      "careers_url": "https://www.akamai.com/careers",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and no public board was found. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "priority": 2,
+      "website": "https://www.paypal.com",
+      "careers_url": "https://careers.pypl.com/home/",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the official page uses Eightfold, for which JobPilot has no connector. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "amex",
+      "name": "American Express",
+      "priority": 2,
+      "website": "https://www.americanexpress.com",
+      "careers_url": "https://www.americanexpress.com/en-us/careers/",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the official page uses Eightfold, for which JobPilot has no connector. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "priority": 2,
+      "website": "https://www.netflix.com",
+      "careers_url": "https://explore.jobs.netflix.net/careers",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: its careers site runs on Eightfold, for which JobPilot has no connector. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "sap",
+      "name": "SAP Labs",
+      "priority": 2,
+      "website": "https://www.sap.com",
+      "careers_url": "https://jobs.sap.com/",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: no job source JobPilot can read was found on jobs.sap.com. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "juspay",
+      "name": "Juspay",
+      "priority": 2,
+      "website": "https://juspay.io",
+      "careers_url": "https://juspay.io/careers",
+      "integration": {
+        "provider": null,
+        "status": "official_career_page_only",
+        "verified": false,
+        "notes": "2026-11-29: the careers page showed no job-system link and no public board was found. Use 'Add a job by link'."
       }
     }
   ]

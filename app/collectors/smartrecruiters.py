@@ -122,9 +122,10 @@ class SmartRecruitersCollector(JobCollector):
     def _normalise(self, raw: dict[str, Any]) -> dict[str, Any] | None:
         external_id = str(raw.get("id") or "").strip()
         title = str(raw.get("name") or "").strip()
-        url = str(raw.get("ref") or "").strip()
-        if not external_id or not title or not url:
+        if not external_id or not title:
             return None
+        # "ref" in the list is the posting's data (JSON) address. This is the page a person can open and apply from.
+        url = f"https://jobs.smartrecruiters.com/{quote(self.company_identifier, safe='')}/{quote(external_id, safe='')}"
 
         location_data = raw.get("location") if isinstance(raw.get("location"), dict) else {}
         location = str(location_data.get("fullLocation") or "").strip()

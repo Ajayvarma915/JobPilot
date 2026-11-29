@@ -88,6 +88,17 @@ class AshbyCollector(JobCollector):
                 if value and value not in locations:
                     locations.append(value)
 
+        # The country is given separately; office names such as "DE-Berlin-Trion Building" do not say it.
+        address = raw.get("address") if isinstance(raw.get("address"), dict) else {}
+        postal = address.get("postalAddress") if isinstance(address.get("postalAddress"), dict) else {}
+        country = str(postal.get("addressCountry") or "").strip()
+        if country and locations and country.casefold() not in locations[0].casefold():
+            locations[0] = f"{locations[0]}, {country}"
+
+        # "isRemote" is also true for hybrid jobs tied to an office, so the stated workplace type wins.
+        workplace = str(raw.get("workplaceType") or "").strip().casefold()
+        remote = workplace == "remote" if workplace else bool(raw.get("isRemote"))
+
         description = str(raw.get("descriptionPlain") or "").strip()
         if not description:
             description = self._html_to_text(str(raw.get("descriptionHtml") or ""))
@@ -113,7 +124,7 @@ class AshbyCollector(JobCollector):
             "source": self.source,
             "department": raw.get("department"),
             "team": raw.get("team"),
-            "workplace_type": "remote" if raw.get("isRemote") else None,
+            "workplace_type": "remote" if remote else None,
             "compensation_text": compensation_text or None,
         }
 

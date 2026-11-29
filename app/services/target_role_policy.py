@@ -106,7 +106,8 @@ _NUMBER = r"(?:\d{1,2}(?:\.\d+)?|" + "|".join(_NUMBER_WORDS) + r")"
 # "3 years", "3+ yrs", "2–5 years", "7years+", "six (6) years", "6 months to 12 years".
 _YEARS_RE = re.compile(
     r"(?<![\w.])(?P<low>" + _NUMBER + r")\s*(?:\(\s*\d+\s*\)\s*)?(?P<low_unit>months?\b\s*)?(?P<plus>\+|plus\b)?\s*"
-    r"(?:(?:-|–|—|to\b)\s*" + _NUMBER + r"\s*\+?\s*)?(?:years?|yrs?)(?![a-z])(?P<tail_plus>\s*\+)?",
+    r"(?:(?:-|–|—|to\b)\s*" + _NUMBER + r"\s*\+?\s*)?(?P<or_more>(?:or|and)\s+(?:more|above)\s+)?"
+    r"(?:years?|yrs?)(?![a-z])(?P<tail_plus>\s*\+)?",
     re.IGNORECASE,
 )
 _NOT_EXPERIENCE_AFTER_RE = re.compile(
@@ -131,6 +132,10 @@ _EXPERIENCE_WORDS_RE = re.compile(
     re.IGNORECASE,
 )
 _OPTIONAL_RE = re.compile(r"\b(?:preferred|a plus|nice to have|good to have|ideally|bonus|advantage(?:ous)?|desirable)\b", re.IGNORECASE)
+_BACHELOR_ROUTE_RE = re.compile(r"\b(?:bachelor(?:'s|’s|s)?|b\.?\s?tech|b\.e\.|b\.s\.|undergraduate degree)\b", re.IGNORECASE)
+# A figure in brackets straight after a degree: "Bachelors (5-8 years) or Master's degree(3-6 years)".
+_AFTER_BACHELOR_BRACKET_RE = re.compile(r"(?:bachelor|b\.?\s?tech|\bb\.e\.?|\bbe\b)[^()\n]{0,30}\(\s*$", re.IGNORECASE)
+_AFTER_ADVANCED_BRACKET_RE = re.compile(r"(?:master|m\.?\s?tech|ph\.?d)[^()\n]{0,30}\(\s*$", re.IGNORECASE)
 _ADVANCED_DEGREE_RE = re.compile(r"^[^.;\n]{0,60}?\bwith (?:an? )?(?:advanced degree|master|ph\.?d)", re.IGNORECASE)
 
 
@@ -192,14 +197,33 @@ def extract_minimum_experience_years(description: str | None) -> float | None:
         if _OPTIONAL_RE.search(after[:90]) or _OPTIONAL_RE.search(before.split("\n")[-1]):
             continue
         more_than = before_flat.rstrip().endswith(">")  # "NodeJs ecosystem (>3 years)"
-        stated_as_minimum = bool(more_than or match.group("plus") or match.group("tail_plus")
+        stated_as_minimum = bool(more_than or match.group("plus") or match.group("tail_plus") or match.group("or_more")
                                  or re.search(r"\b(?:at least|minimum(?: of)?|min\.?)\s*$", before_flat, re.IGNORECASE))
-        about_experience = bool(_EXPERIENCE_WORDS_RE.search(after) or re.search(r"experien|expertise", before_flat[-60:], re.IGNORECASE))
+        bracket_bachelor = bool(_AFTER_BACHELOR_BRACKET_RE.search(before_flat))
+        bracket_advanced = bool(_AFTER_ADVANCED_BRACKET_RE.search(before_flat))
+        about_experience = bracket_bachelor or bracket_advanced or bool(_EXPERIENCE_WORDS_RE.search(after) or re.search(r"experien|expertise", before_flat[-60:], re.IGNORECASE))
         if not (about_experience or more_than or (stated_as_minimum and re.match(r"(?:of|in|with|as)\b", after, re.IGNORECASE))):
             continue
-        found.append((years, bool(_ADVANCED_DEGREE_RE.search(after))))
+        found.append((years, bracket_advanced or (not bracket_bachelor and bool(_ADVANCED_DEGREE_RE.search(after)))))
     usable = [years for years, advanced in found if not advanced] or [years for years, _ in found]
     return round(max(usable), 2) if usable else None
+
+
+def required_experience_years(title: str | None, description: str | None) -> float | None:
+    """The experience a posting asks for, from its title ("Software Engineer | 4-8 years") and its description.
+
+    Anything a title says about years is a requirement, so the larger of the two figures counts.
+    """
+    figures = [extract_minimum_experience_years(description)]
+    for match in _YEARS_RE.finditer(str(title or "")):
+        raw = match.group("low").lower()
+        years = float(_NUMBER_WORDS[raw]) if raw in _NUMBER_WORDS else float(raw)
+        if match.group("low_unit"):
+            years /= 12
+        if years <= 20:
+            figures.append(round(years, 2))
+    stated = [figure for figure in figures if figure is not None]
+    return max(stated) if stated else None
 
 
 def _clean_title(title: str | None) -> str:
@@ -236,12 +260,13 @@ def early_career_title_exclusion(title: str | None) -> str | None:
 
 
 def requires_phd(description: str | None) -> bool:
-    """True when a PhD appears inside the minimum-qualifications section only.
+    """True when the minimum qualifications can only be met with a PhD.
 
-    A PhD listed as "preferred" does not count as a mandatory requirement.
+    A PhD listed as "preferred" is not compulsory, and neither is one offered as another route
+    ("5 years with a Bachelor's degree, or 0 years with a PhD").
     """
     minimum_text, has_section = _minimum_qualification_text(description)
-    return bool(has_section and _PHD_RE.search(minimum_text))
+    return bool(has_section and _PHD_RE.search(minimum_text) and not _BACHELOR_ROUTE_RE.search(minimum_text))
 
 
 def is_target_software_role(
@@ -257,8 +282,7 @@ def is_target_software_role(
         return False, "missing_title"
     if _PHD_RE.search(clean_title):
         return False, "phd_required_or_phd_targeted_title"
-    minimum_text, has_minimum_section = _minimum_qualification_text(description)
-    if has_minimum_section and _PHD_RE.search(minimum_text):
+    if requires_phd(description):
         return False, "phd_required_in_minimum_qualifications"
     if NON_SOFTWARE_ROLE_RE.search(clean_title):
         return False, "non_software_title"
@@ -270,7 +294,7 @@ def is_target_software_role(
         return False, "outside_target_software_role_families"
     if not include_sdet and re.search(r"\b(?:sdet|test automation|qa automation)\b", clean_title, re.I):
         return False, "test_automation_excluded"
-    minimum_years = extract_minimum_experience_years(description)
+    minimum_years = required_experience_years(clean_title, description)
     if minimum_years is not None and minimum_years > maximum_required_years:
         return False, f"requires_{minimum_years:g}_years"
     return True, "eligible_software_role"
@@ -466,7 +490,7 @@ def evaluate_eligibility(
     """
     title = str(job.get("title") or "").strip()
     description = str(job.get("description") or "")
-    minimum_years = extract_minimum_experience_years(description)
+    minimum_years = required_experience_years(title, description)
     role_ok, role_reason = is_target_software_role(
         title, description, maximum_required_years=maximum_required_years
     )

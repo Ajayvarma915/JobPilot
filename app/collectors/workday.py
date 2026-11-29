@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from html import unescape
 from typing import Any
@@ -43,6 +44,7 @@ class WorkdayCollector(JobCollector):
         fetch_details: bool = True,
         timeout: int = 30,
         applied_facets: dict[str, list[str]] | None = None,
+        facet_match: dict[str, str] | None = None,
     ) -> None:
         self.tenant = tenant.strip()
         self.site = site.strip()
@@ -63,6 +65,9 @@ class WorkdayCollector(JobCollector):
         self.timeout = timeout
         # The site's own filters (for example its India location), so a very large board fits in the page limit.
         self.applied_facets = dict(applied_facets or {})
+        # For a site whose location filter lists offices rather than countries:
+        # {"parameter": "locations", "pattern": "..."} picks the matching offices afresh on every run.
+        self.facet_match = dict(facet_match or {})
         # external_id -> description already stored; set by the sync in FAST mode.
         self.known_descriptions: dict[str, str] = {}
         self.source = f"workday:{self.tenant.casefold()}:{self.site.casefold()}"
@@ -93,7 +98,35 @@ class WorkdayCollector(JobCollector):
                 time.sleep(1.5 * (attempt + 1))
         raise ValueError(f"Workday answered '{self.company_name}' with an unreadable body 3 times in a row: {last_error}")
 
+    def _match_facet_values(self) -> dict[str, list[str]]:
+        """The ids of the site's filter values whose name matches, so a newly added office is not missed."""
+        parameter = self.facet_match["parameter"]
+        wanted = re.compile(self.facet_match["pattern"], re.IGNORECASE)
+        saved, self.applied_facets = self.applied_facets, {}
+        try:
+            payload = self._post_page(0)
+        finally:
+            self.applied_facets = saved
+        found: list[str] = []
+
+        def walk(facets: Any, current: str | None) -> None:
+            for facet in facets or []:
+                if not isinstance(facet, dict):
+                    continue
+                if facet.get("facetParameter"):
+                    walk(facet.get("values"), str(facet["facetParameter"]))
+                elif current == parameter and facet.get("id") and wanted.search(str(facet.get("descriptor") or "")):
+                    found.append(str(facet["id"]))
+
+        walk(payload.get("facets") if isinstance(payload, dict) else None, None)
+        if not found:
+            # Collecting without the filter would read the whole world, and an empty result would look like "no jobs".
+            raise ValueError(f"Workday '{self.company_name}': no '{parameter}' filter value matches {wanted.pattern!r}.")
+        return {parameter: found}
+
     def collect(self) -> list[dict[str, Any]]:
+        if self.facet_match:
+            self.applied_facets = self._match_facet_values()
         results = CollectedJobs()
         seen: set[str] = set()
         offset = 0

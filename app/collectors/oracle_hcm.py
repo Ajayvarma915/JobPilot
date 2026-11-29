@@ -112,10 +112,10 @@ class OracleHCMCollector(JobCollector):
         return country.casefold() == self.country_code.casefold()
 
     def _enrich_descriptions(self, jobs: list[dict[str, Any]]) -> None:
-        """Fetch each requisition's detail once, for jobs whose list row has no description."""
+        """Fetch each requisition's detail once, unless its list row already carries the full description."""
         fetched = 0
         for job in jobs:
-            if job.get("description"):
+            if job.get("description") and not job.get("_summary_only"):
                 job["_jobpilot_detail_fetch_status"] = "not_needed"
                 continue
             reused = self.known_descriptions.get(job["external_id"])
@@ -149,7 +149,9 @@ class OracleHCMCollector(JobCollector):
                 if detail.get(key)
             ]
             description = "\n".join(dict.fromkeys(part for part in parts if part))
-            job["description"] = description
+            if description:
+                job["description"] = description
+                job.pop("_summary_only", None)
             job["_jobpilot_detail_fetch_status"] = "fetched" if description else "fetched_without_description"
 
     @staticmethod
@@ -197,11 +199,15 @@ class OracleHCMCollector(JobCollector):
         locations = [str(location).strip()] if str(location).strip() else []
 
         description_parts = []
-        for key in ("ExternalDescription", "ShortDescriptionStr", "JobDescription", "Description", "ExternalDescriptionHtml"):
+        for key in ("ExternalDescription", "JobDescription", "Description", "ExternalDescriptionHtml"):
             value = raw.get(key)
             if value:
                 description_parts.append(self._html_to_text(str(value)))
         description = "\n".join(dict.fromkeys(part for part in description_parts if part))
+        # "ShortDescriptionStr" is a one-line teaser: kept only until, or unless, the full text is fetched.
+        summary_only = not description
+        if summary_only:
+            description = self._html_to_text(str(raw.get("ShortDescriptionStr") or ""))
 
         return {
             "external_id": external_id,
@@ -210,6 +216,7 @@ class OracleHCMCollector(JobCollector):
             "location": locations,
             "url": url,
             "description": description,
+            "_summary_only": summary_only,
             "experience_level": None,
             "employment_type": raw.get("RegularOrTemporary") or raw.get("WorkerType") or raw.get("EmploymentType"),
             "posted_at": self._parse_date(raw.get("PostedDate") or raw.get("ExternalPostedDate") or raw.get("PostingStartDate")),

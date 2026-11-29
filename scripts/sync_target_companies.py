@@ -306,6 +306,7 @@ def _make_collector(company: dict[str, Any]) -> Any:
             max_pages=int(settings.get("max_pages", 25)),
             fetch_details=bool(settings.get("fetch_details", True)),
             applied_facets=settings.get("applied_facets"),
+            facet_match=settings.get("facet_match"),
         )
     raise ValueError(f"No configured public API connector for provider: {provider!r}")
 

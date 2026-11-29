@@ -13,6 +13,7 @@ from app.services.target_role_policy import (
     EXCLUDED,
     SOURCE_UNVERIFIED,
     early_career_title_exclusion,
+    is_target_software_role,
     evaluate_eligibility,
     extract_minimum_experience_years,
     matches_software_role_family,
@@ -149,6 +150,35 @@ REAL_WORDINGS = (
 )
 
 
+def test_phd_offered_as_another_route_is_not_compulsory() -> None:
+    """Regression (Visa): one qualifying route mentioned a PhD, so the job was dropped as 'PhD required'."""
+    routes = ("Basic Qualifications: 2 or more years of relevant work experience with a Bachelor's Degree or at least "
+              "0 years of work experience with an Advanced degree (e.g. Masters, MBA, JD, MD), or 0 years of work experience with a PhD.")
+    check(not requires_phd(routes), "a Bachelor's route exists, so no PhD is needed")
+    check(is_target_software_role("Software Engineer", routes) == (True, "eligible_software_role"), is_target_software_role("Software Engineer", routes))
+    check(extract_minimum_experience_years(routes) == 2.0, f"'2 or more years' is read: {extract_minimum_experience_years(routes)}")
+    senior = ("Basic Qualifications: 5 or more years of relevant work experience with a Bachelors Degree or at least 2 years of "
+              "work experience with an Advanced degree or 0 years of work experience with a PhD")
+    check(is_target_software_role("Software Engineer", senior) == (False, "requires_5_years"), is_target_software_role("Software Engineer", senior))
+    check(requires_phd("Minimum qualifications: PhD in Computer Science or a related field."), "PhD alone is still compulsory")
+    check(requires_phd("Minimum qualifications: PhD degree in Computer Science, or equivalent practical experience."), "so is a PhD-only research role")
+    check(requires_phd("Minimum qualifications: Master's degree or PhD in Computer Science."), "without a Bachelor's route it stays excluded")
+
+
+def test_years_in_the_title_and_in_brackets() -> None:
+    """Regression (Cisco, Oracle): "4-8 years" stood only in the title, or in brackets after a degree."""
+    for title, years in (("Software Engineer | C/C++, Data Plane | 4-8 years", 4), ("Software Engineer-Python Automation | 4 to 9yrs |", 4),
+                         ("Cloud Software Engineer with 5+ years", 5)):
+        got = is_target_software_role(title, "Build things.")
+        check(got == (False, f"requires_{years}_years"), f"{title!r}: {got}")
+        check(not _is_early_career_suitable(title, "Build things."), f"the job list excludes {title!r}")
+        check(JobDescriptionAnalyzer().analyze(title, "Build things.").required_years_min == years, "the match score agrees")
+    check(is_target_software_role("Software Engineer (0-2 years)", "Build things.") == (True, "eligible_software_role"), "0-2 years fits")
+    brackets = "Minimum Qualifications:\nBachelors (5-8 years) or Master's degree(3-6 years) in Computer Science."
+    check(extract_minimum_experience_years(brackets) == 5.0, f"the Bachelor's figure counts: {extract_minimum_experience_years(brackets)}")
+    check(extract_minimum_experience_years("Bachelors + 2 years of related experience OR Masters + 0 years of related experience") == 2.0, "Cisco's usual form")
+
+
 def test_experience_wording_from_real_postings() -> None:
     for expected, why, text in REAL_WORDINGS:
         got = extract_minimum_experience_years(text)
@@ -158,6 +188,8 @@ def test_experience_wording_from_real_postings() -> None:
 
 
 TESTS = [
+    ("A PhD offered as another route is not compulsory", test_phd_offered_as_another_route_is_not_compulsory),
+    ("Years in a title or in brackets after a degree are read", test_years_in_the_title_and_in_brackets),
     ("Experience is read correctly from real posting wording", test_experience_wording_from_real_postings),
     ("Amazon-style titles and business-domain words", test_amazon_style_titles_and_business_domain_words),
     ("Degree length is not experience", test_degree_length_is_not_experience),
