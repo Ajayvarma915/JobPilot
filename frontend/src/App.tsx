@@ -352,7 +352,8 @@ function App() {
     let cancelled = false;
     const syncIfDue = async () => {
       try {
-        const status = await apiRequest<{ connected: boolean; last_sync_at: string | null }>("/api/email/status");
+        const status = await apiRequest<EmailConnectionStatus>("/api/email/status");
+        if (!cancelled) setEmailConnection(status);
         const last = status.last_sync_at ? new Date(status.last_sync_at).getTime() : 0;
         if (!status.connected || Date.now() - last < 30 * 60 * 1000) return;
         const result = await apiRequest<EmailSyncResult>("/api/email/sync", {
@@ -364,7 +365,14 @@ function App() {
           setEmailSyncCount((count) => count + 1);
         }
       } catch {
-        // a background check must never show an error; the Email screen's Sync button reports problems
+        // A failed background check shows no error here. If Google rejected the sign-in, the refreshed
+        // status turns on the reconnect notice.
+        try {
+          const latest = await apiRequest<EmailConnectionStatus>("/api/email/status");
+          if (!cancelled) setEmailConnection(latest);
+        } catch {
+          // the API itself is unreachable, which has its own notice
+        }
       }
     };
     void syncIfDue();
@@ -959,6 +967,16 @@ function App() {
           </header>
 
           <main className="mx-auto w-full max-w-[1640px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            {emailConnection?.needs_reconnect && screen !== "email" && (
+              <div role="alert" className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-4 sm:flex-row sm:items-center">
+                <p className="text-[12px] leading-5 text-amber-100">
+                  Gmail has stopped updating your applications: Google no longer accepts the saved sign-in.
+                </p>
+                <button className="secondary-button self-start sm:self-center" onClick={() => setScreen("email")}>
+                  Reconnect Gmail
+                </button>
+              </div>
+            )}
             {apiError && (
               <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-rose-400/20 bg-rose-400/[0.055] p-4 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3">

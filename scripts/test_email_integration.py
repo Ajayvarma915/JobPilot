@@ -186,6 +186,45 @@ class GmailIntegrationTests(unittest.TestCase):
             "/api/applications", json={"job_id": 1, "status": "applied"}
         ).json()
 
+    def test_rejected_sign_in_is_reported_until_reconnected(self) -> None:
+        """Regression: Google rejected the saved sign-in, yet the app still said "connected" and stayed silent."""
+        module = self.email_module
+        token = module._token_path()
+        token.parent.mkdir(parents=True, exist_ok=True)
+        existed = token.is_file()
+        token.write_text("{}", encoding="utf-8") if not existed else None
+        connection = sqlite3.connect(self.database_path)
+        try:
+            connection.execute(
+                "INSERT INTO email_sync_state (id, email_address, last_error) VALUES (1, 'me@example.com', NULL) "
+                "ON CONFLICT(id) DO UPDATE SET email_address = 'me@example.com', last_error = NULL")
+            connection.commit()
+        finally:
+            connection.close()
+        try:
+            self.assertTrue(self.client.get("/api/email/status").json()["connected"])
+
+            offline = module.HTTPException(status_code=502, detail="Google could not be reached.")
+            with patch.object(module, "_gmail_service", side_effect=offline):
+                self.assertEqual(self.client.post("/api/email/sync", json={}).status_code, 502)
+            self.assertTrue(self.client.get("/api/email/status").json()["connected"], "being offline is not a lost sign-in")
+
+            rejected = module.HTTPException(status_code=401, detail=module.GMAIL_RECONNECT_MESSAGE)
+            with patch.object(module, "_gmail_service", side_effect=rejected):
+                self.assertEqual(self.client.post("/api/email/sync", json={}).status_code, 401)
+            state = self.client.get("/api/email/status").json()
+            self.assertFalse(state["connected"])
+            self.assertTrue(state["needs_reconnect"])
+        finally:
+            if not existed:
+                token.unlink(missing_ok=True)
+            connection = sqlite3.connect(self.database_path)
+            try:
+                connection.execute("DELETE FROM email_sync_state")
+                connection.commit()
+            finally:
+                connection.close()
+
     def test_classifier_detects_core_events(self) -> None:
         classify = self.email_module.classify_email
         cases = [

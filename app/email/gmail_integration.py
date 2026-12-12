@@ -361,6 +361,12 @@ def _save_token(credentials: Any) -> None:
     temporary_path.replace(path)
 
 
+# Saved as the sync error when Google rejects the stored sign-in, so the app stops calling Gmail "connected".
+GMAIL_RECONNECT_MESSAGE = (
+    "Gmail authorization could not be refreshed. Disconnect Gmail and reconnect it."
+)
+
+
 def _load_credentials() -> Any:
     path = _token_path()
     if not path.is_file():
@@ -370,6 +376,7 @@ def _load_credentials() -> Any:
         )
 
     try:
+        from google.auth.exceptions import TransportError
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
     except ImportError as exc:
@@ -409,15 +416,16 @@ def _load_credentials() -> Any:
         return credentials
     except HTTPException:
         raise
+    except TransportError as exc:
+        # Offline, or Google unreachable: the saved sign-in may well be fine.
+        logger.warning("Could not reach Google to refresh Gmail access: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Google could not be reached. Check your connection and sync again.",
+        ) from exc
     except Exception as exc:
         logger.warning("Could not load Gmail credentials: %s", type(exc).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=(
-                "Gmail authorization could not be refreshed. Disconnect Gmail "
-                "and reconnect it."
-            ),
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=GMAIL_RECONNECT_MESSAGE) from exc
 
 
 def _gmail_service() -> Any:
@@ -977,10 +985,13 @@ def get_email_status(
     row = connection.execute(
         "SELECT * FROM email_sync_state WHERE id = 1"
     ).fetchone()
+    signed_in = bool(_token_path().is_file() and row and row["email_address"])
+    needs_reconnect = bool(signed_in and row["last_error"] == GMAIL_RECONNECT_MESSAGE)
     return {
         "provider": "gmail",
         "oauth_configured": _credentials_file_configured(),
-        "connected": bool(_token_path().is_file() and row and row["email_address"]),
+        "connected": signed_in and not needs_reconnect,
+        "needs_reconnect": needs_reconnect,
         "email_address": row["email_address"] if row else None,
         "connected_at": row["connected_at"] if row else None,
         "last_sync_at": row["last_sync_at"] if row else None,
@@ -1194,7 +1205,13 @@ def sync_gmail(
     connection: sqlite3.Connection = Depends(get_application_db),
 ) -> dict[str, Any]:
     _ensure_email_schema(connection)
-    service = _gmail_service()
+    try:
+        service = _gmail_service()
+    except HTTPException as exc:
+        if exc.detail == GMAIL_RECONNECT_MESSAGE:
+            connection.execute("UPDATE email_sync_state SET last_error = ? WHERE id = 1", (GMAIL_RECONNECT_MESSAGE,))
+            connection.commit()
+        raise
     scanned = 0
     imported = 0
     duplicates = 0

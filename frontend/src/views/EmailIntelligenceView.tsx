@@ -8,6 +8,7 @@ export interface EmailConnectionStatus {
   provider: "gmail";
   oauth_configured: boolean;
   connected: boolean;
+  needs_reconnect?: boolean;
   email_address: string | null;
   connected_at: string | null;
   last_sync_at: string | null;
@@ -262,13 +263,17 @@ export function EmailIntelligenceView({
         <section className="rounded-2xl border border-slate-800/80 bg-[#101827]/50 p-5">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">Connect your Gmail account</h2>
+              <h2 className="text-sm font-semibold text-slate-100">
+                {connection.needs_reconnect ? "Reconnect your Gmail account" : "Connect your Gmail account"}
+              </h2>
               <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-                Google will ask you to grant read-only permission. Authorization opens in a separate tab so you can return here afterwards.
+                {connection.needs_reconnect
+                  ? "Google no longer accepts the saved sign-in, so no new emails are being read. Reconnect, then press Sync Gmail to catch up."
+                  : "Google will ask you to grant read-only permission. Authorization opens in a separate tab so you can return here afterwards."}
               </p>
             </div>
             <button className="primary-button self-start" onClick={onConnect}>
-              <ExternalLink size={14} /> Connect Gmail
+              <ExternalLink size={14} /> {connection.needs_reconnect ? "Reconnect Gmail" : "Connect Gmail"}
             </button>
           </div>
         </section>
