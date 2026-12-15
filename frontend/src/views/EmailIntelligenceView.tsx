@@ -72,6 +72,7 @@ export interface EmailSyncResult {
   errors: number;
   review_required: number;
   auto_applied?: number;
+  auto_tracked?: number;
   more_pages_pending: boolean;
   full_email_bodies_stored: boolean;
   note: string;

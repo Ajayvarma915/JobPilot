@@ -1349,7 +1349,8 @@ def list_jobs(
         if review_scope == "remote":
             # Remote jobs have their own section: they are not tied to a city, so the location
             # filter does not apply, but foreign-only remote jobs ("Remote US") never show.
-            if not remote_only or not is_india_or_remote_eligible({"location": _location_entries(job.location)})[0]:
+            posting = {"location": _location_entries(job.location), "title": job.title, "description": job.description}
+            if not remote_only or not is_india_or_remote_eligible(posting)[0]:
                 continue
             matched_location = job.location
         elif remote_only:

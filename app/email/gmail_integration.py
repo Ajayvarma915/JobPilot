@@ -269,6 +269,16 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
         connection.execute(
             "INSERT INTO email_processing_migrations(name, applied_at) VALUES (?, ?)", (suggestions_migration, _utc_now())
         )
+    # One-time: read again the mail skipped before more confirmation wordings (LinkedIn, Workday, Indeed,
+    # Naukri, company sites) and job IDs were recognised.
+    wider_migration = "wider_confirmations_and_job_ids_v3"
+    if not connection.execute("SELECT 1 FROM email_processing_migrations WHERE name = ?", (wider_migration,)).fetchone():
+        connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
+        untracked.ensure_table(connection)
+        connection.execute("DELETE FROM email_application_suggestions WHERE status = 'pending'")
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'email_sync_state'").fetchone():
+            connection.execute("UPDATE email_sync_state SET next_page_token = NULL")
+        connection.execute("INSERT INTO email_processing_migrations(name, applied_at) VALUES (?, ?)", (wider_migration, _utc_now()))
     strict_migration = "strict_submitted_application_events_v1"
     migration_done = connection.execute(
         "SELECT 1 FROM email_processing_migrations WHERE name = ?",
@@ -455,6 +465,20 @@ def _normalise_text(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", value.lower())).strip()
 
 
+_CONFIRMATION_SUBJECT_RE = re.compile(
+    r"application was sent to|thank(?:s| you) for (?:applying|your application)|application (?:has been |was )?(?:received|submitted)|"
+    r"received your application|successfully applied|indeed application",
+    re.IGNORECASE,
+)
+
+
+# "After careful review ... we will not ..." (the text is already lower case with punctuation removed).
+_AFTER_REVIEW_REJECTION_RE = re.compile(
+    r"after (?:careful )?(?:review|reviewing|consideration)\b(?:(?!\bif\b).){0,160}?\b(?:do not meet|not be moving|not to move|not moving forward|"
+    r"not to proceed|not be proceeding|unable to|unfortunately|other candidates|not been selected|not selected)\b"
+)
+
+
 def classify_email(
     *,
     subject: str = "",
@@ -491,7 +515,11 @@ def classify_email(
         "foreign capital inflow",
         "register for microsoft training",
     )
-    if any(marker in text for marker in promotional_markers):
+    # A subject that is itself a confirmation is not an advertisement, even though job boards put
+    # "job alerts" and "people you may know" in the footer of it.
+    confirmation_subject = bool(_CONFIRMATION_SUBJECT_RE.search(subject or ""))
+    checked = _normalise_text(" ".join((subject, sender))) if confirmation_subject else text
+    if any(marker in checked for marker in promotional_markers):
         return None
 
     rules: tuple[tuple[str, tuple[str, ...], float], ...] = (
@@ -519,6 +547,22 @@ def classify_email(
                 "your application has not been selected",
                 "your application was unsuccessful",
                 "we have decided to move forward with other candidates for",
+                "decided to move forward with other candidates",
+                "decided to pursue other candidates",
+                "decided not to proceed with your application",
+                "we will not be proceeding with your application",
+                "unfortunately we will not be moving forward",
+                "unfortunately we are not moving forward",
+                "you currently do not meet",
+                "determined that you do not meet",
+                "decided not to move forward with your",
+                "we ve decided not to move forward",
+                "we will not be progressing your application",
+                "unable to move forward with your application",
+                "not moving forward with your candidacy",
+                "you have not been shortlisted",
+                "chosen to move forward with other candidates",
+                "chosen to pursue other candidates",
             ),
             0.97,
         ),
@@ -578,10 +622,35 @@ def classify_email(
                 "application received for the",
                 "successfully submitted your application for",
                 "your application to the position has been received",
+                "your application was sent to",
+                "thanks for applying to",
+                "thanks for applying at",
+                "thanks for applying for",
+                "thank you for applying at",
+                "thank you for applying for",
+                "thank you for your application",
+                "thanks for your application",
+                "we have received your application",
+                "we ve received your application",
+                "we received your application",
+                "your application has been received",
+                "your application has been submitted",
+                "your application has been successfully submitted",
+                "your application was submitted",
+                "your application was successfully submitted",
+                "you have successfully applied",
+                "you ve successfully applied",
+                "you successfully applied",
+                "application submitted successfully",
+                "indeed application",
             ),
             0.95,
         ),
     )
+
+    # Many rejections open with "thank you for applying", so the verdict further down has to be read first.
+    if _AFTER_REVIEW_REJECTION_RE.search(text):
+        return {"event_type": "rejection", "confidence": 0.96, "proposed_status": PROPOSED_STATUS_BY_EVENT["rejection"]}
 
     for event_type, phrases, confidence in rules:
         if any(phrase in text for phrase in phrases):
@@ -701,6 +770,13 @@ def _parse_iso_datetime(value: str | None) -> datetime | None:
         return None
 
 
+def _names_another_job(code: str, external_id: str | None, url: str | None) -> bool:
+    """True when the tracked job carries an ID written the same way as the email's, but a different one."""
+    shape = re.sub(r"\d", lambda _: r"\d", re.escape(code))  # same letters and number of digits
+    found = re.findall(rf"(?<![A-Za-z0-9]){shape}(?![0-9])", f"{external_id or ''} {url or ''}", re.IGNORECASE)
+    return bool(found) and code.casefold() not in {item.casefold() for item in found}
+
+
 def _application_match(
     connection: sqlite3.Connection,
     *,
@@ -728,10 +804,13 @@ def _application_match(
     if not corpus:
         return None, 0.0
 
+    code = untracked.job_code(subject, body_text)
+    job_columns = {column[1] for column in connection.execute("PRAGMA table_info(jobs)")}
+    external = "j.external_id" if "external_id" in job_columns else "NULL"
     rows = connection.execute(
-        """
+        f"""
         SELECT a.id AS application_id, a.status, a.applied_at, a.created_at,
-               j.title AS job_title, c.name AS company_name
+               j.title AS job_title, c.name AS company_name, j.url AS job_url, {external} AS job_external_id
         FROM applications a
         JOIN jobs j ON j.id = a.job_id
         JOIN companies c ON c.id = j.company_id
@@ -778,6 +857,11 @@ def _application_match(
             continue
 
         title_score = _title_overlap(row["job_title"] or "", corpus)
+        if code and untracked.has_code(code, row["job_external_id"], row["job_url"]):
+            candidates.append((int(row["application_id"]), 0.97, 1.0, company))  # the ID says exactly which job
+            continue
+        if code and _names_another_job(code, row["job_external_id"], row["job_url"]):
+            continue  # the email is about a different job at this company
         # Require at least half of the distinctive role tokens. Generic company
         # mentions or generic words like "interview" cannot satisfy this rule.
         if title_score < 0.50:
@@ -973,7 +1057,7 @@ def _gmail_query(days_back: int) -> str:
     # entire inbox. Search is read-only and never fetches attachments.
     return (
         f"newer_than:{days_back}d "
-        "{application applied interview assessment offer rejection recruiter hiring shortlisted \"next round\" screening}"
+        "{application applied applying interview assessment offer rejection recruiter hiring shortlisted \"next round\" screening}"
     )
 
 
@@ -1286,7 +1370,7 @@ def sync_gmail(
                 new_on_page += 1
                 fetched += 1
                 try:
-                    message = service.users().messages().get(userId="me", id=message_id, format="full").execute()
+                    message = service.users().messages().get(userId="me", id=message_id, format="full").execute(num_retries=4)
                     outcome = _record_message(connection, message)
                     if outcome in ("imported", "auto_applied"):
                         imported += 1
@@ -1344,6 +1428,14 @@ def sync_gmail(
             detail="Gmail sync failed. Check the connection and try again.",
         ) from exc
 
+    # Applications made outside JobPilot: add the clear ones (unless you turned automatic updates off).
+    auto_tracked = untracked.auto_track(connection) if _auto_update_enabled(connection) else 0
+    if auto_tracked:
+        # Interview or rejection emails for these jobs were read before the job was tracked, and matched
+        # nothing. Read them once more; the next batch adds nothing new, so this cannot loop.
+        connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
+        page_token = None
+
     now = _utc_now()
     connection.execute(
         """
@@ -1372,7 +1464,8 @@ def sync_gmail(
         "errors": errors,
         "review_required": imported - auto_applied,
         "auto_applied": auto_applied,
-        "more_pages_pending": bool(page_token),
+        "auto_tracked": auto_tracked,
+        "more_pages_pending": bool(page_token) or bool(auto_tracked),
         "full_email_bodies_stored": False,
         "note": (
             "Clear matches update your applications automatically (see the Approved tab); the rest wait for you to approve or ignore. "

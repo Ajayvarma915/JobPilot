@@ -15,6 +15,7 @@ from app.services.target_role_policy import (
     early_career_title_exclusion,
     is_target_software_role,
     evaluate_eligibility,
+    is_india_or_remote_eligible,
     extract_minimum_experience_years,
     matches_software_role_family,
     requires_phd,
@@ -179,6 +180,30 @@ def test_years_in_the_title_and_in_brackets() -> None:
     check(extract_minimum_experience_years("Bachelors + 2 years of related experience OR Masters + 0 years of related experience") == 2.0, "Cisco's usual form")
 
 
+def test_remote_jobs_limited_to_another_country_are_excluded() -> None:
+    """Regression: boards filed US-only and Argentina-only jobs under "Remote - Worldwide"."""
+    def eligible(title: str = "Software Engineer", description: str = "Build things.", location: str = "Remote - Worldwide") -> bool:
+        return is_india_or_remote_eligible({"title": title, "description": description, "location": [location]})[0]
+
+    for title, description in (
+        ("Software Engineer", "Requirements: Legally eligible to work in the U.S. on an ongoing basis."),
+        ("Software Engineer", "Headquarters: San Francisco, CA, or Remote within Canada or United States. Join us."),
+        ("Software Engineer", "Headquarters: -REMOTE, USA- We build tools."),
+        ("Junior Software Engineer (Argentina)", "Build things."),
+        ("Sales Engineer (LATAM) (Remote)", "Build things."),
+        ("Software Engineer", "Candidates must be located in Europe for this role."),
+    ):
+        check(not eligible(title, description), f"limited elsewhere: {title} / {description[:50]}")
+    for description in (
+        "US Applicants: View Employee Rights. Work with us from anywhere.",
+        "You must be authorized to work in the United States or India.",
+        "We have teams remote in US and India.",
+        "Our customers are in the United States. Join us and help us grow.",
+    ):
+        check(eligible(description=description), f"still open to India: {description}")
+    check(eligible(description="Legally eligible to work in the U.S.", location="Bengaluru, India"), "an India location always counts")
+
+
 def test_experience_wording_from_real_postings() -> None:
     for expected, why, text in REAL_WORDINGS:
         got = extract_minimum_experience_years(text)
@@ -190,6 +215,7 @@ def test_experience_wording_from_real_postings() -> None:
 TESTS = [
     ("A PhD offered as another route is not compulsory", test_phd_offered_as_another_route_is_not_compulsory),
     ("Years in a title or in brackets after a degree are read", test_years_in_the_title_and_in_brackets),
+    ("Remote jobs limited to another country are excluded", test_remote_jobs_limited_to_another_country_are_excluded),
     ("Experience is read correctly from real posting wording", test_experience_wording_from_real_postings),
     ("Amazon-style titles and business-domain words", test_amazon_style_titles_and_business_domain_words),
     ("Degree length is not experience", test_degree_length_is_not_experience),

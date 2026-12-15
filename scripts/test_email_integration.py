@@ -17,7 +17,7 @@ class _FakeRequest:
     def __init__(self, result: dict) -> None:
         self.result = result
 
-    def execute(self) -> dict:
+    def execute(self, **kwargs) -> dict:
         return self.result
 
 
@@ -224,6 +224,104 @@ class GmailIntegrationTests(unittest.TestCase):
                 connection.commit()
             finally:
                 connection.close()
+
+    def test_common_confirmation_formats_name_company_role_and_job_id(self) -> None:
+        """Regression: LinkedIn, Workday, Indeed, Naukri and company-site confirmations were not recognised."""
+        from app.email import untracked
+
+        samples = (
+            ("Ravi, your application was sent to Acme Labs", "LinkedIn <jobs-noreply@linkedin.com>",
+             "Your application was sent to Acme Labs Acme Labs Software Engineer Acme Labs · Bengaluru (Hybrid). Manage your job alerts. People you may know.",
+             ("Acme Labs", "Software Engineer", "")),
+            ("Thank you for your application", "Acme <acme@myworkday.com>",
+             "Thank you for your application for the Software Development Engineer position (JR1234567) at Acme.",
+             ("Acme", "Software Development Engineer", "JR1234567")),
+            ("Thank you for Applying to Amazon", "Amazon.jobs <noreply@mail.amazon.jobs>",
+             "Thank you for applying for the Software Dev Engineer I (ID: 2876543) position. We have received your application.",
+             ("Amazon", "Software Dev Engineer I", "2876543")),
+            ("Indeed Application: Frontend Developer", "Indeed Apply <indeedapply@indeed.com>",
+             "Application submitted Frontend Developer Globex - Pune The following items were sent to Globex.",
+             ("Globex", "Frontend Developer", "")),
+            ("You have successfully applied to Java Developer at Umbrella Tech", "Naukri <info@naukri.com>",
+             "You have successfully applied to Java Developer at Umbrella Tech.", ("Umbrella Tech", "Java Developer", "")),
+            ("We received your application", "Hooli Careers <careers@hooli.com>",
+             "Your application has been submitted successfully. Requisition ID: 90211 Role: Data Engineer.", ("Hooli", "Data Engineer", "90211")),
+        )
+        for subject, sender, body, expected in samples:
+            with self.subTest(subject=subject):
+                found = self.email_module.classify_email(subject=subject, sender=sender, snippet=body[:200], body_text=body)
+                self.assertEqual(found and found["event_type"], "application_confirmation")
+                self.assertEqual((untracked.best_company(sender, subject, body[:200], body),
+                                  untracked.guess_title(subject, body[:200], body), untracked.job_code(subject, body)), expected)
+        rejected = self.email_module.classify_email(
+            subject="Your application to Initech", sender="Initech <no-reply@greenhouse.io>",
+            body_text="Thank you for applying to Initech. Unfortunately we have decided to move forward with other candidates for this role.")
+        self.assertEqual(rejected["event_type"], "rejection", "a thank-you that rejects is not a confirmation")
+        for body in (
+            "Thank you for applying for the Software Development Engineer I position. After careful review, we have determined that you "
+            "currently do not meet the requirements.",
+            "Thanks for applying to Hooli. After careful consideration, we have chosen not to move forward, unfortunately.",
+        ):
+            with self.subTest(body=body[:60]):
+                self.assertEqual(self.email_module.classify_email(subject="Application: Status update", body_text=body)["event_type"], "rejection")
+        confirmed = self.email_module.classify_email(
+            subject="Thank you for applying to Hooli",
+            body_text="We received your application. After review by our team, we will contact you. If you are not selected we will keep your resume.")
+        self.assertEqual(confirmed["event_type"], "application_confirmation", "a promise to review is not a rejection")
+
+    def test_applications_made_elsewhere_are_tracked_automatically(self) -> None:
+        from app.email import untracked
+
+        connection = sqlite3.connect(self.database_path)
+        connection.row_factory = sqlite3.Row
+        try:
+            untracked.ensure_table(connection)
+            connection.execute("DELETE FROM email_application_suggestions")
+            now = datetime.now(timezone.utc).isoformat()
+            mails = (
+                ("m1", "LinkedIn <jobs-noreply@linkedin.com>", "Ravi, your application was sent to Newco",
+                 "Your application was sent to Newco Newco Platform Engineer Newco · Pune"),
+                ("m2", "Newco <newco@myworkday.com>", "Thank you for applying to Newco",
+                 "Thank you for applying to Newco. We received your application for the Platform Engineer position."),  # the same job again
+                ("m3", "Indeed Apply <indeedapply@indeed.com>", "Indeed Application: Tester", "Application submitted."),  # no company
+                ("m4", "Vague <careers@vague.com>", "We received your application", "Your application has been received."),  # no role
+            )
+            for message_id, sender, subject, body in mails:
+                untracked.record_suggestion(connection, message_id=message_id, received_at=now, sender=sender, subject=subject,
+                                            snippet=body, body_text=body)
+            connection.commit()
+            self.assertEqual(untracked.auto_track(connection), 1, "one job applied to, however many emails mention it")
+            rows = connection.execute(
+                "SELECT a.status, a.notes, j.title FROM applications a JOIN jobs j ON j.id = a.job_id JOIN companies c ON c.id = j.company_id "
+                "WHERE c.name = 'Newco'").fetchall()
+            self.assertEqual([(r["status"], r["title"]) for r in rows], [("applied", "Platform Engineer")])
+            self.assertIn("automatically", rows[0]["notes"])
+            waiting = {r["gmail_message_id"] for r in connection.execute("SELECT gmail_message_id FROM email_application_suggestions WHERE status = 'pending'")}
+            self.assertEqual(waiting, {"m3", "m4"}, "without a company or a role it waits for you")
+            self.assertEqual(untracked.auto_track(connection), 0, "running again adds nothing")
+        finally:
+            # the tests share one database
+            connection.execute("DELETE FROM email_application_suggestions")
+            newco = "SELECT j.id FROM jobs j JOIN companies c ON c.id = j.company_id WHERE c.name = 'Newco'"
+            connection.execute(f"DELETE FROM applications WHERE job_id IN ({newco})")
+            connection.execute(f"DELETE FROM jobs WHERE id IN ({newco})")
+            connection.execute("DELETE FROM companies WHERE name = 'Newco'")
+            connection.commit()
+            connection.close()
+
+    def test_employer_and_role_are_read_past_hiring_software_and_ids(self) -> None:
+        from app.email import untracked
+
+        sender = "TurboHire <noreply@turbohire.co>"
+        subject = "Application acknowledgement for Software Engineer at Hooli"
+        self.assertEqual(untracked.best_company(sender, subject, "", ""), "Hooli")
+        self.assertEqual(untracked.best_company(sender, "Application received", "", ""), "", "the hiring software is not the employer")
+        self.assertEqual(untracked.clean_title("Software Development Engineer I (ID: 2876543) position"), "Software Development Engineer I")
+
+    def test_job_id_picks_the_right_application(self) -> None:
+        self.assertTrue(self.email_module._names_another_job("2876543", "1111111", "https://www.amazon.jobs/en/jobs/1111111/sde"))
+        self.assertFalse(self.email_module._names_another_job("2876543", "2876543", "https://www.amazon.jobs/en/jobs/2876543/sde"))
+        self.assertFalse(self.email_module._names_another_job("2876543", "b7f0-uuid", "https://jobs.example.com/b7f0-uuid"), "no comparable ID")
 
     def test_classifier_detects_core_events(self) -> None:
         classify = self.email_module.classify_email

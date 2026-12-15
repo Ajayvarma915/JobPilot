@@ -330,6 +330,44 @@ INDIA_CITY_ALIASES = {
 }
 
 
+# A remote board may file a job under "Worldwide" while the posting itself limits who can take it.
+# "US", "UK" and "EU" are matched in capitals only, so the word "us" is never read as a country.
+_OTHER_PLACE = (
+    r"(?:the )?(?:(?-i:U\.S\.A\.|U\.S\.|USA|US|UK|EU|EMEA|LATAM)(?![A-Za-z])|(?:United States|Canada|United Kingdom|Europe|Latin America|"
+    r"Argentina|Brazil|Mexico|Colombia|Philippines|Poland|Germany|Ireland|Spain|Portugal|Australia)\b)"
+)
+# Who may apply: decisive on its own.
+_WORK_AUTHORISATION_RE = re.compile(
+    r"(?:eligible|authori[sz]ed|right|permitted|authori[sz]ation) to (?:legally )?work (?:legally )?(?:in|within) " + _OTHER_PLACE + "|"
+    r"(?:must|need to|required to) (?:be )?(?:currently )?(?:reside|live|based|located)d? (?:in|within) " + _OTHER_PLACE + "|"
+    + _OTHER_PLACE + r"[- ](?:based )?(?:candidates|applicants|residents) only",
+    re.IGNORECASE,
+)
+# Where the remote work is: weaker, so any mention of India in the posting keeps the job.
+_REMOTE_WITHIN_RE = re.compile(
+    r"\bremote (?:with)?in " + _OTHER_PLACE + r"|\bremote\s*(?:\(|-|–)\s*" + _OTHER_PLACE
+    + r"|headquarters:\s*-?\s*remote\s*,\s*" + _OTHER_PLACE, re.IGNORECASE,
+)
+_TITLE_PLACE_RE = re.compile(
+    r"[\(\[][^\)\]]*?" + _OTHER_PLACE + r"[^\)\]]*[\)\]]|(?:,|\s[-–|])\s*" + _OTHER_PLACE + r"(?:\s+only)?\s*$", re.IGNORECASE,
+)
+_OPEN_TO_INDIA_RE = re.compile(r"\bindia\b|\bworldwide\b|\bglobal(?:ly)?\b|\banywhere\b", re.IGNORECASE)
+
+
+def limited_to_another_country(title: str | None, description: str | None) -> bool:
+    """True when a remote posting says only people in another country or region can take it."""
+    title_text = str(title or "")
+    found = _TITLE_PLACE_RE.search(title_text)
+    if found and not _OPEN_TO_INDIA_RE.search(title_text):
+        return True
+    text = re.sub(r"\s+", " ", str(description or ""))
+    for match in _WORK_AUTHORISATION_RE.finditer(text):
+        sentence = re.split(r"[.!?●•]\s", text[max(0, match.start() - 120):match.start()])[-1] + text[match.start():match.end() + 80]
+        if not re.search(r"\bindia\b", sentence, re.IGNORECASE):
+            return True
+    return bool(_REMOTE_WITHIN_RE.search(text) and not re.search(r"\bindia\b", text, re.IGNORECASE))
+
+
 def is_india_or_remote_eligible(job: dict[str, Any]) -> tuple[bool, str]:
     """Keep India-based roles and remote roles that may be available from India.
 
@@ -354,6 +392,10 @@ def is_india_or_remote_eligible(job: dict[str, Any]) -> tuple[bool, str]:
 
     if re.search(r"\bindia\b", normalized) or any(city in normalized for city in INDIA_CITY_ALIASES):
         return True, "india_location"
+
+    is_remote = bool(re.search(r"\bremote\b|work from anywhere", normalized))
+    if is_remote and limited_to_another_country(job.get("title"), job.get("description")):
+        return False, "outside_india"
 
     # Some ATS feeds encode countries with ISO alpha-2 prefixes, for example
     # "US, WA, Seattle" or "IN, TS, Hyderabad". Treat a code as a country only

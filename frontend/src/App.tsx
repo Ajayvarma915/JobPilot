@@ -264,6 +264,7 @@ function App() {
       let duplicates = 0;
       let review = 0;
       let autoApplied = 0;
+      let autoTracked = 0;
       let morePending = false;
       for (let round = 0; round < 5; round += 1) {
         const result = await apiRequest<EmailSyncResult>("/api/email/sync", {
@@ -275,11 +276,12 @@ function App() {
         duplicates += result.duplicates;
         review += result.review_required;
         autoApplied += result.auto_applied ?? 0;
+        autoTracked += result.auto_tracked ?? 0;
         morePending = result.more_pages_pending;
         if (!morePending) break;
       }
       setEmailNotice(
-        `Sync complete: scanned ${scanned}, found ${imported} application email(s). ${autoApplied} updated your applications automatically (see Approved), ${review} wait for your review, ${duplicates} were already seen.${morePending ? " Older messages remain; press Sync Gmail again to continue." : " Your whole mailbox window has been read."} Applications found for jobs you do not track are listed under "Applications found in your email".`,
+        `Sync complete: scanned ${scanned}, found ${imported} application email(s). ${autoApplied} updated your applications automatically (see Approved), ${review} wait for your review, ${duplicates} were already seen. ${autoTracked} application(s) made outside JobPilot were added to your tracker.${morePending ? " Older messages remain; press Sync Gmail again to continue." : " Your whole mailbox window has been read."} Applications found for jobs you do not track are listed under "Applications found in your email".`,
       );
       setEmailSyncCount((count) => count + 1);
       setEmailEventFilter("pending");
@@ -360,7 +362,7 @@ function App() {
           method: "POST",
           body: JSON.stringify({ days_back: 180, max_messages: 100 }),
         });
-        if (!cancelled && (result.auto_applied ?? 0) > 0) {
+        if (!cancelled && (result.auto_applied ?? 0) + (result.auto_tracked ?? 0) > 0) {
           await loadApplications();
           setEmailSyncCount((count) => count + 1);
         }

@@ -236,7 +236,8 @@ def test_sync_stores_by_eligibility_and_closes_gone_jobs() -> None:
 
     restricted = run([job("6", "Software Engineer (Remote @ Colombia)", "Worldwide"), job("7", "Software Engineer (U.S. Based)", "Worldwide"),
                       job("8", "Software Engineer", "Palo Alto"), job("9", "Software Engineer", "India")])
-    check(restricted.inserted == 1 and restricted.skip_reasons.get("title_names_a_region_outside_india") == 2
+    by_title = sum(restricted.skip_reasons.get(reason, 0) for reason in ("title_names_a_region_outside_india", "outside_india"))
+    check(restricted.inserted == 1 and by_title == 2
           and restricted.skip_reasons.get("region_not_open_to_india") == 1, f"restrictions are honoured: {restricted}")
 
 
