@@ -21,7 +21,13 @@ JobPilot is a local-first job discovery and application-preparation assistant. I
 
 An honest account of what has and has not been verified is in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-## Quick start (Windows PowerShell)
+## Start JobPilot (every day)
+
+**Double-click `Start JobPilot.bat`** in the project folder. It opens JobPilot in your browser at http://127.0.0.1:8000. Leave its window open while you use it; close the window to stop. The first start builds the web page (about a minute). Tip: right-click the file, then Send to, then Desktop (create shortcut), to start it from your desktop.
+
+The first screen, **Start here**, says what to do next and shows the four steps: find jobs, track and tailor, apply on the company's site, and let email keep it up to date.
+
+## First-time setup and development (Windows PowerShell)
 
 ```powershell
 cd "D:\Full stack Projects\Automatic Job Apllication"
@@ -39,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Full instructions, including Ollama, Gmail and the browser extension, are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Open http://127.0.0.1:5173 (this development server reloads as you edit the screens; normal use is the double-click start above). Full instructions, including Ollama, Gmail and the browser extension, are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Bringing in jobs
 
@@ -58,7 +64,7 @@ Jobs that pass every rule are written; ones with something unclear (often no sta
 
 1. **Update jobs:** press **Update jobs now** on the Discover screen (backs up the database first, reads every company page and the remote job boards, closes jobs that were taken down). To do it automatically every morning, run once: `powershell -ExecutionPolicy Bypass -File scripts\register_daily_update.ps1` (add `-At 07:30` for another time, `-Remove` to undo). The scheduled run is the same update as the button, is skipped if one is already running, and keeps its history in `data\daily_update.log`. It runs only while you are logged in; a run missed while the PC was off starts when it is next available.
 2. **Confirm your resume:** after you change the PDF in `data/master_resume`, run `.\venv\Scripts\python.exe -m scripts.build_master_resume_store`, then confirm the statements in the panel at the top of the Resume screen. Tailored resumes use only confirmed statements.
-3. **Find, tailor, apply:** Discover (filter by company, "Only new"), **Tailor**, apply on the employer's own site, then press Confirm in the extension or track it by hand. JobPilot never submits anything.
+3. **Find, tailor, apply:** **Find jobs** (filter by company, "Only new"), **Track**, **Tailor resume**, apply on the employer's own site. Gmail marks it Applied when the confirmation email arrives (or press Confirm in the extension). JobPilot never submits anything.
 4. **A job from a company with no public list:** open its page and press **Save this job** in the browser extension, or paste the link under **Add a job by link**.
 5. **Gmail:** the app reads new mail by itself while it is open. Track a job, apply on the company site, and the confirmation email marks it Applied; clear interview, assessment, offer or rejection emails move it on. Everything automatic is listed under Approved (switch it off on the Email screen). Confirmations for jobs you do not track appear as suggestions you can add.
 6. **Remote jobs:** the Remote tab is filled from Remotive, Remote OK, Himalayas, We Work Remotely, Y Combinator's public jobs pages, Jobicy and Working Nomads. Wellfound cannot be used (login wall and no scraping allowed).

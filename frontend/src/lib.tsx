@@ -77,7 +77,7 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new Error(
-      `Unable to reach the JobPilot API at ${API_BASE}. Check that the backend is running.`,
+      `Unable to reach JobPilot${API_BASE ? ` at ${API_BASE}` : ""}. Make sure it is running (double-click Start JobPilot.bat).`,
     );
   }
 
@@ -118,4 +118,35 @@ export function recommendationTone(
     default:
       return "border-rose-400/20 bg-rose-400/[0.08] text-rose-200";
   }
+}
+
+const KNOWN_SOURCE_NAMES: Record<string, string> = {
+  aristanetworks: "Arista Networks",
+  razorpaysoftwareprivatelimited: "Razorpay",
+  knowbe4: "KnowBe4",
+  mongodb: "MongoDB",
+  inmobi: "InMobi",
+  gitlab: "GitLab",
+  cred: "CRED",
+  servicenow: "ServiceNow",
+  browserstack: "BrowserStack",
+  "cx_45001": "Oracle",
+  "india_software_development": "Amazon",
+  ycombinator: "Y Combinator",
+  weworkremotely: "We Work Remotely",
+  remoteok: "Remote OK",
+  workingnomads: "Working Nomads",
+};
+
+// "greenhouse:coinbase" becomes "Coinbase", "remote_board:himalayas" becomes "Himalayas (remote board)".
+export function sourceLabel(source: string): string {
+  if (!source) return "Unknown";
+  if (source === "email_application") return "From your email";
+  if (source === "imported_link") return "Added by link";
+  if (source === "google_careers") return "Google";
+  if (source === "atlassian_careers") return "Atlassian";
+  const [kind, ...rest] = source.split(":");
+  const key = kind === "workday" || kind === "greenhouse" || kind === "smartrecruiters" ? rest[0] : rest[rest.length - 1];
+  const name = KNOWN_SOURCE_NAMES[key ?? ""] ?? (key ? key.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase()) : kind);
+  return kind === "remote_board" ? `${name} (remote board)` : kind === "amazon_jobs" ? "Amazon" : name;
 }

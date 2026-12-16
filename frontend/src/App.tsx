@@ -16,7 +16,6 @@ import { EmailIntelligenceView, type ApplicationEmailEvent, type EmailConnection
 import { JobsView } from "./views/JobsView";
 import { OverviewView } from "./views/OverviewView";
 import { ResumeView } from "./views/ResumeView";
-import { OnboardingChecklist } from "./views/OnboardingChecklist";
 
 const SCREEN_IDS = NAV_ITEMS.map((item) => item.id as string);
 
@@ -736,6 +735,8 @@ function App() {
   };
 
   const currentNavItem = NAV_ITEMS.find((item) => item.id === screen);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreIsActive = currentNavItem?.group === "more";
   const sourceOptions = (stats?.jobs_by_source ?? []).map(
     (item) => item.source,
   );
@@ -774,7 +775,7 @@ function App() {
           </div>
 
           <nav className="mt-3 space-y-1">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => item.group === "main").map((item) => {
               const Icon = item.icon;
               const active = screen === item.id;
 
@@ -814,6 +815,60 @@ function App() {
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              aria-expanded={moreOpen || moreIsActive}
+              onClick={() => setMoreOpen((open) => !open)}
+              className="mt-3 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left !text-[9px] !font-bold uppercase !tracking-[0.2em] text-slate-500 hover:text-slate-300"
+            >
+              More tools
+              <ChevronRight size={13} className={moreOpen || moreIsActive ? "rotate-90 transition" : "transition"} />
+            </button>
+            {(moreOpen || moreIsActive) && (
+              <>
+            {NAV_ITEMS.filter((item) => item.group === "more").map((item) => {
+              const Icon = item.icon;
+              const active = screen === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setScreen(item.id)}
+                  className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
+                    active
+                      ? "border-blue-400/15 bg-blue-400/[0.085] text-blue-200"
+                      : "border-transparent text-slate-400 hover:bg-white/[0.035] hover:text-slate-200"
+                  }`}
+                >
+                  <Icon
+                    size={17}
+                    className={
+                      active
+                        ? "text-blue-300"
+                        : "text-slate-500 group-hover:text-slate-300"
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] font-semibold">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`mt-0.5 block text-[10px] ${
+                        active ? "text-blue-200/60" : "text-slate-600"
+                      }`}
+                    >
+                      {item.description}
+                    </span>
+                  </span>
+                  {active && (
+                    <ChevronRight size={14} className="text-blue-300/70" />
+                  )}
+                </button>
+              );
+            })}
+              </>
+            )}
           </nav>
 
           <div className="mt-9 px-3">
@@ -896,10 +951,10 @@ function App() {
                 </button>
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold text-slate-100">
-                    {currentNavItem?.label ?? "Overview"}
+                    {currentNavItem?.label ?? "Start here"}
                   </p>
                   <p className="mt-1 hidden text-[10px] text-slate-500 sm:block">
-                    Your job search, organized.
+                    {currentNavItem?.description ?? "Your job search, step by step"}
                   </p>
                 </div>
               </div>
@@ -948,6 +1003,7 @@ function App() {
                     return (
                       <button
                         key={item.id}
+                        title={item.description}
                         onClick={() => {
                           setScreen(item.id);
                           setMobileNavOpen(false);
@@ -1017,14 +1073,7 @@ function App() {
                 transition={{ duration: 0.2, ease: "easeOut" }}
               >
                 {screen === "overview" && (
-                  <div className="mb-6">
-                    <OnboardingChecklist onNavigate={setScreen} />
-                  </div>
-                )}
-
-                {screen === "overview" && (
                   <OverviewView
-                    stats={stats}
                     jobs={previewJobs}
                     evidence={evidence}
                     loading={overviewLoading}
@@ -1032,6 +1081,7 @@ function App() {
                     onRefresh={() => void refreshOverview()}
                     onTailor={openResumeForJob}
                     onBuild={openResumeStudio}
+                    onNavigate={setScreen}
                   />
                 )}
 

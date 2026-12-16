@@ -26,6 +26,8 @@ npm run dev
 
 Open http://127.0.0.1:5173. The page talks to `http://127.0.0.1:8000` unless `VITE_API_BASE_URL` says otherwise.
 
+For normal use you do not need either command above: double-click `Start JobPilot.bat`. It builds the page once, runs the API, and serves the page from http://127.0.0.1:8000.
+
 ## 3. Local AI (optional)
 
 JobPilot works without AI. To add job and fit analysis:

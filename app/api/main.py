@@ -19,6 +19,7 @@ from typing import Any, Literal
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from app.applications.tracker import router as applications_router
 from app.email.gmail_integration import router as email_router
 from app.email.untracked import router as untracked_email_router
@@ -805,8 +806,19 @@ def _select_evidence(
 # Root, health and dashboard
 # ---------------------------------------------------------------------
 
-@app.get("/")
-def root() -> dict[str, str]:
+# The web page. After `npm run build` (done by Start JobPilot.bat) the API serves it, so the whole app
+# is one program at one address. Without a build, the root only describes the API.
+FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+
+
+def _frontend_built() -> bool:
+    return (FRONTEND_DIST / "index.html").is_file()
+
+
+@app.get("/", response_model=None)
+def root(request: Request) -> Response | dict[str, str]:
+    if _frontend_built() and "text/html" in request.headers.get("accept", ""):
+        return FileResponse(FRONTEND_DIST / "index.html")
     return {
         "application": "JobPilot",
         "status": "running",
@@ -2884,3 +2896,20 @@ def download_resume(filename: str) -> FileResponse:
         else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
     return FileResponse(path=output_path, filename=filename, media_type=media_type)
+
+
+# ---------------------------------------------------------------------
+# Web page files (last, so no API address can be shadowed)
+# ---------------------------------------------------------------------
+
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
+
+
+@app.get("/{filename}", include_in_schema=False, response_model=None)
+def frontend_file(filename: str) -> Response:
+    """A top-level file of the built page, such as the icon. Nothing else is served from here."""
+    target = FRONTEND_DIST / filename
+    if _frontend_built() and filename not in {"", ".", ".."} and "/" not in filename and "\\" not in filename and target.is_file():
+        return FileResponse(target)
+    raise HTTPException(status_code=404, detail="Not Found")

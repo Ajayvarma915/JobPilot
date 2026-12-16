@@ -5,7 +5,7 @@ import { type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ExternalLink, Filter, Globe2, LoaderCircle, MapPin, Plus, RefreshCw, Search, Sparkles, Target } from "lucide-react";
 import { CompensationBadge, EmptyState, MatchBadge, MatchDetails, SearchableFilter, SectionHeading } from "../components";
-import { compactText, formatNumber } from "../lib";
+import { compactText, formatNumber, sourceLabel } from "../lib";
 import { type CareerLevelFilter, type FilterOption, type Job, type JobFilters, type JobTitleSuggestion, type ReviewScope, type RoleScopeFilter } from "../types";
 
 export function JobsView({
@@ -100,7 +100,7 @@ export function JobsView({
 
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Job lists">
         {([
-          ["main", "Jobs"],
+          ["main", "Matching jobs"],
           ["remote", "Remote jobs"],
           ["review", "Needs your review"],
           ["dismissed", "Dismissed"],
@@ -115,6 +115,14 @@ export function JobsView({
             {label}
           </button>
         ))}
+        {reviewScope === "main" && (
+          <p className="text-[11px] text-slate-400">
+            Jobs in India that fit your experience, best match first. Press Track on one you like, then Tailor resume.
+          </p>
+        )}
+        {reviewScope === "dismissed" && (
+          <p className="text-[11px] text-slate-400">Jobs you dismissed. Press Restore to bring one back.</p>
+        )}
         {reviewScope === "remote" && (
           <p className="text-[11px] text-slate-400">
             Remote-only roles that are not limited to another country. Check each posting for the countries it can be worked from. The location filter does not apply here.
@@ -244,7 +252,7 @@ export function JobsView({
             <option value="">All sources</option>
             {sourceOptions.map((source) => (
               <option key={source} value={source}>
-                {source.replaceAll("_", " ")}
+                {sourceLabel(source)}
               </option>
             ))}
           </select>
@@ -417,7 +425,7 @@ export function JobsView({
                       )}
                       <span className="inline-flex items-center gap-1">
                         <Globe2 size={12} />
-                        {job.source.replaceAll("_", " ")}
+                        {sourceLabel(job.source)}
                       </span>
                     </div>
 
@@ -451,7 +459,7 @@ export function JobsView({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Original posting
+                    Open job page
                     <ExternalLink size={13} />
                   </a>
                   <button
@@ -478,10 +486,16 @@ export function JobsView({
                     onClick={() => onTailor(job)}
                   >
                     <Sparkles size={13} />
-                    Tailor
+                    Tailor resume
                   </button>
                 </div>
               </div>
+
+              {isTracked(job.id) && (
+                <p className="mt-3 text-[11px] leading-5 text-emerald-200/80">
+                  Tracked. Next: press Tailor resume, then apply on the company's page. Gmail marks it Applied when the confirmation email arrives.
+                </p>
+              )}
 
               <details className="group mt-4 rounded-xl border border-slate-700/45 bg-slate-950/20 px-3.5 py-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11px] font-semibold text-slate-300">

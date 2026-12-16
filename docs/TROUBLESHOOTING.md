@@ -2,7 +2,7 @@
 
 | Symptom | Likely cause and fix |
 |---|---|
-| The app shows "offline" / "Start the backend" | The backend is not running or is on another port. Start `uvicorn app.api.main:app --host 127.0.0.1 --port 8000` and check `http://127.0.0.1:8000/api/health`. If you changed the port, set `VITE_API_BASE_URL`. |
+| The page does not open, or shows "offline" | JobPilot is not running. Double-click `Start JobPilot.bat` and use http://127.0.0.1:8000. Otherwise the backend is not running or is on another port. Start `uvicorn app.api.main:app --host 127.0.0.1 --port 8000` and check `http://127.0.0.1:8000/api/health`. If you changed the port, set `VITE_API_BASE_URL`. |
 | Every request returns **401** | `JOBPILOT_API_TOKEN` is set but the request has no matching token. Unset it for local use, or build the frontend with `VITE_API_TOKEN` (see [DEPLOYMENT.md](DEPLOYMENT.md)). |
 | AI shows **unavailable** on the first request | A cold local model can take minutes on CPU. Set `JOBPILOT_OLLAMA_TIMEOUT=400`, make sure Ollama is running (`python -m scripts.check_ollama`) and the model is pulled (`ollama pull gemma3:4b`). Everything except the AI wording works without it. |
 | Recommended / Discover is empty | No stored job passes your filters yet. Run a sync (`python -m scripts.sync_target_companies --mode full`), then refresh. Many boards have no current 0-2 year software roles in India; check the audit with `--dry-run --audit-report out.csv` to see why jobs were filtered. |

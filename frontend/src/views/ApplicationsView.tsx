@@ -8,6 +8,22 @@ import { EmptyState, SectionHeading } from "../components";
 import { apiRequest, errorText, formatNumber } from "../lib";
 import { APPLICATION_STATUSES, type ApplicationStats, type ApplicationStatus, type ApplicationUpdatePayload, type TrackedApplication } from "../types";
 
+// The stage order of the list, and what to do at each stage.
+const STAGE_ORDER: Record<ApplicationStatus, number> = {
+  ready_to_apply: 0, preparing: 1, saved: 2, applied: 3, assessment: 4, interview: 5, offer: 6, rejected: 7, withdrawn: 8,
+};
+const STATUS_HINT: Record<ApplicationStatus, string> = {
+  saved: "Next: tailor your resume for this job, then apply on the company's page.",
+  preparing: "Next: finish your resume, then apply on the company's page.",
+  ready_to_apply: "Next: apply on the company's page and upload your resume. Gmail marks it Applied when the confirmation email arrives.",
+  applied: "Waiting for a reply. Gmail updates this on its own when the company writes back.",
+  assessment: "An assessment is waiting. Finish it before the deadline in the email.",
+  interview: "Interview stage. Prepare below, and note the date in Follow-up date.",
+  offer: "You have an offer. Read it carefully before you answer.",
+  rejected: "Closed. You can keep it for your records or remove it.",
+  withdrawn: "You withdrew this application.",
+};
+
 function ApplicationCard({
   application,
   onUpdate,
@@ -108,7 +124,11 @@ function ApplicationCard({
               <span className="rounded-full border border-slate-700 px-2 py-0.5">
                 {statusLabel}
               </span>
+              {application.job.source === "email_application" && (
+                <span className="rounded-full border border-sky-400/30 px-2 py-0.5 text-sky-200">Added from your email</span>
+              )}
             </div>
+            <p className="mt-2 text-[11px] leading-5 text-slate-400">{STATUS_HINT[application.status]}</p>
           </div>
         </div>
         <a
@@ -117,7 +137,7 @@ function ApplicationCard({
           target="_blank"
           rel="noreferrer"
         >
-          Original posting <ExternalLink size={13} />
+          {application.job.source === "email_application" ? "Open the email" : "Open job page"} <ExternalLink size={13} />
         </a>
       </div>
 
@@ -238,12 +258,15 @@ export function ApplicationsView({
   onDiscoverJobs: () => void;
   onTailorResume: (jobId: number) => Promise<void>;
 }) {
-  const visibleApplications = applications.filter((application) => {
-    const matchesStatus = statusFilter === "all" || application.status === statusFilter;
-    const searchText = `${application.job.title} ${application.job.company} ${application.notes ?? ""}`.toLowerCase();
-    const matchesSearch = !search.trim() || searchText.includes(search.trim().toLowerCase());
-    return matchesStatus && matchesSearch;
-  });
+  // The ones that need you come first; closed ones go last.
+  const visibleApplications = applications
+    .filter((application) => {
+      const matchesStatus = statusFilter === "all" || application.status === statusFilter;
+      const searchText = `${application.job.title} ${application.job.company} ${application.notes ?? ""}`.toLowerCase();
+      const matchesSearch = !search.trim() || searchText.includes(search.trim().toLowerCase());
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.updated_at.localeCompare(a.updated_at));
 
   const metricCards = [
     { label: "Tracked", value: stats?.total ?? total, note: "Jobs in your pipeline", icon: ClipboardList },

@@ -1,5 +1,7 @@
+// Built and served by the API itself (Start JobPilot.bat): same address, so no base is needed.
+// While developing with `npm run dev` the API is on its own port.
 export const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+  import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
 ).replace(/\/+$/, "");
 
 // Optional API token for a protected deployment (backend variable JOBPILOT_API_TOKEN).
