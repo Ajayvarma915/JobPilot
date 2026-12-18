@@ -246,6 +246,10 @@ class GmailIntegrationTests(unittest.TestCase):
              "You have successfully applied to Java Developer at Umbrella Tech.", ("Umbrella Tech", "Java Developer", "")),
             ("We received your application", "Hooli Careers <careers@hooli.com>",
              "Your application has been submitted successfully. Requisition ID: 90211 Role: Data Engineer.", ("Hooli", "Data Engineer", "90211")),
+            # a generic acknowledgement: the company is known, the role is not stated
+            ("Your Cisco Journey Begins Here – Next Steps for Your Application", "Cisco <hiring@jobalerts.cisco.com>",
+             "Should your expertise align with the role's requirements, we will contact you. Check the status of your application on the Cisco Careers site.",
+             ("Cisco", "", "")),
         )
         for subject, sender, body, expected in samples:
             with self.subTest(subject=subject):
@@ -317,6 +321,41 @@ class GmailIntegrationTests(unittest.TestCase):
         self.assertEqual(untracked.best_company(sender, subject, "", ""), "Hooli")
         self.assertEqual(untracked.best_company(sender, "Application received", "", ""), "", "the hiring software is not the employer")
         self.assertEqual(untracked.clean_title("Software Development Engineer I (ID: 2876543) position"), "Software Development Engineer I")
+
+    def test_email_can_be_linked_to_a_job_you_already_track(self) -> None:
+        """The email names no role, so you say which tracked job it belongs to; it is dated by the email."""
+        from app.email import untracked
+
+        connection = sqlite3.connect(self.database_path)
+        connection.row_factory = sqlite3.Row
+        try:
+            untracked.ensure_table(connection)
+            connection.execute("DELETE FROM email_application_suggestions")
+            connection.commit()  # an open write would lock the app out of the same file
+            self.client.post("/api/applications", json={"job_id": 2})  # 409 if another test already tracks it
+            connection.execute("UPDATE applications SET status = 'saved', applied_at = NULL WHERE job_id = 2")
+            connection.commit()
+            saved = {"id": connection.execute("SELECT id FROM applications WHERE job_id = 2").fetchone()["id"]}
+            when = "2026-11-30T06:16:12+00:00"
+            connection.execute(
+                "INSERT INTO email_application_suggestions (gmail_message_id, company_guess, title_guess, subject, sender, received_at, created_at) "
+                "VALUES ('link-1', 'ExampleCo', '', 'Next steps for your application', 'ExampleCo <hr@exampleco.com>', ?, ?)", (when, when))
+            connection.commit()
+            suggestion_id = connection.execute("SELECT id FROM email_application_suggestions WHERE gmail_message_id = 'link-1'").fetchone()["id"]
+            listed = self.client.get("/api/email/suggestions").json()["items"][0]
+            self.assertIn(saved["id"], [t["application_id"] for t in listed["already_tracked"]], "offered every tracked job at that company")
+
+            self.assertEqual(self.client.post(f"/api/email/suggestions/{suggestion_id}/link", json={"application_id": 99999}).status_code, 404)
+            answer = self.client.post(f"/api/email/suggestions/{suggestion_id}/link", json={"application_id": saved["id"]})
+            self.assertEqual(answer.status_code, 200, answer.text)
+            after = connection.execute("SELECT status, applied_at FROM applications WHERE id = ?", (saved["id"],)).fetchone()
+            self.assertEqual((after["status"], after["applied_at"]), ("applied", when), "Applied, dated by the email, not by today")
+            self.assertEqual(self.client.post(f"/api/email/suggestions/{suggestion_id}/link", json={"application_id": saved["id"]}).status_code, 409)
+        finally:
+            connection.execute("DELETE FROM email_application_suggestions")
+            connection.execute("UPDATE applications SET status = 'saved', applied_at = NULL WHERE job_id = 2")
+            connection.commit()
+            connection.close()
 
     def test_job_id_picks_the_right_application(self) -> None:
         self.assertTrue(self.email_module._names_another_job("2876543", "1111111", "https://www.amazon.jobs/en/jobs/1111111/sde"))

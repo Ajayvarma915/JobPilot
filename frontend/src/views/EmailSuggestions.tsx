@@ -10,6 +10,7 @@ interface Suggestion {
   sender: string;
   received_at: string | null;
   already_tracked_titles?: string[];
+  already_tracked?: Array<{ application_id: number; title: string; status: string }>;
   status: "pending" | "added" | "dismissed";
   job_code?: string;
   added_automatically?: number;
@@ -43,6 +44,18 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
   const value = (item: Suggestion) => edits[item.id] ?? { company: item.company_guess, title: item.title_guess };
   const change = (item: Suggestion, patch: Partial<{ company: string; title: string }>) =>
     setEdits((current) => ({ ...current, [item.id]: { ...value(item), ...patch } }));
+
+  const link = (item: Suggestion, applicationId: number) => {
+    setBusyId(item.id);
+    setError(null);
+    apiRequest(`/api/email/suggestions/${item.id}/link`, { method: "POST", body: JSON.stringify({ application_id: applicationId }) })
+      .then(() => {
+        reload();
+        onAdded?.();
+      })
+      .catch((caught: unknown) => setError(errorText(caught)))
+      .finally(() => setBusyId(null));
+  };
 
   const act = (item: Suggestion, path: "add" | "dismiss") => {
     setBusyId(item.id);
@@ -111,10 +124,22 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
               {item.received_at ? ` · ${new Date(item.received_at).toLocaleDateString()}` : ""}
               {item.job_code ? ` · Job ID ${item.job_code}` : ""}
             </p>
-            {(item.already_tracked_titles?.length ?? 0) > 0 && (
-              <p className="mt-1 text-[11px] text-amber-200">
-                You already track {item.already_tracked_titles?.join(", ")} at this company. If this email is about that job, press "Not mine" instead of adding it twice.
-              </p>
+            {(item.already_tracked?.length ?? 0) > 0 && (
+              <div className="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] p-2.5">
+                <p className="text-[11px] text-amber-100">You already track a job at this company. Is this email about it?</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {item.already_tracked?.map((tracked) => (
+                    <button
+                      key={tracked.application_id}
+                      className="secondary-button !px-3 !py-1.5 text-[11px]"
+                      disabled={busyId === item.id}
+                      onClick={() => link(item, tracked.application_id)}
+                    >
+                      Yes, it is {tracked.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <input className="field" aria-label="Company" placeholder="Company" value={value(item).company} onChange={(event) => change(item, { company: event.target.value })} />

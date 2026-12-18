@@ -271,7 +271,7 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
         )
     # One-time: read again the mail skipped before more confirmation wordings (LinkedIn, Workday, Indeed,
     # Naukri, company sites) and job IDs were recognised.
-    wider_migration = "wider_confirmations_and_job_ids_v3"
+    wider_migration = "wider_confirmations_and_job_ids_v4"
     if not connection.execute("SELECT 1 FROM email_processing_migrations WHERE name = ?", (wider_migration,)).fetchone():
         connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
         untracked.ensure_table(connection)
@@ -467,7 +467,7 @@ def _normalise_text(value: str) -> str:
 
 _CONFIRMATION_SUBJECT_RE = re.compile(
     r"application was sent to|thank(?:s| you) for (?:applying|your application)|application (?:has been |was )?(?:received|submitted)|"
-    r"received your application|successfully applied|indeed application",
+    r"received your application|successfully applied|indeed application|next steps for your application",
     re.IGNORECASE,
 )
 
@@ -623,6 +623,7 @@ def classify_email(
                 "successfully submitted your application for",
                 "your application to the position has been received",
                 "your application was sent to",
+                "next steps for your application",
                 "thanks for applying to",
                 "thanks for applying at",
                 "thanks for applying for",

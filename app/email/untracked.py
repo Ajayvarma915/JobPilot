@@ -215,16 +215,17 @@ def list_suggestions(
             item["company_guess"] = best_company(item["sender"], item["subject"], "", "")
         # If you already track a job at this company, this email may simply be its confirmation.
         try:
-            titles = connection.execute(
+            tracked = connection.execute(
                 """
-                SELECT j.title FROM applications a JOIN jobs j ON j.id = a.job_id JOIN companies c ON c.id = j.company_id
+                SELECT a.id, a.status, j.title FROM applications a JOIN jobs j ON j.id = a.job_id JOIN companies c ON c.id = j.company_id
                 WHERE lower(c.name) = lower(?) ORDER BY a.id
                 """,
                 (item["company_guess"],),
             ).fetchall()
         except sqlite3.OperationalError:
-            titles = []
-        item["already_tracked_titles"] = [r[0] for r in titles]
+            tracked = []
+        item["already_tracked_titles"] = [r["title"] for r in tracked]
+        item["already_tracked"] = [{"application_id": r["id"], "title": r["title"], "status": r["status"]} for r in tracked]
         items.append(item)
     return {"items": items}
 
@@ -358,6 +359,42 @@ def auto_track(connection: sqlite3.Connection) -> int:
         added += 1
     connection.commit()
     return added
+
+
+class LinkSuggestion(BaseModel):
+    application_id: int = Field(ge=1)
+
+
+@router.post("/{suggestion_id}/link")
+def link_suggestion(
+    request: LinkSuggestion,
+    suggestion_id: int = ApiPath(ge=1),
+    connection: sqlite3.Connection = Depends(get_application_db),
+) -> dict[str, Any]:
+    """This email is the confirmation of a job you already track: mark it Applied, dated by the email."""
+    from app.email.gmail_integration import _apply_proposed_status  # imported here: that module imports this one
+
+    ensure_table(connection)
+    suggestion = connection.execute("SELECT * FROM email_application_suggestions WHERE id = ?", (suggestion_id,)).fetchone()
+    if suggestion is None:
+        raise HTTPException(status_code=404, detail="Suggestion not found.")
+    if suggestion["status"] != "pending":
+        raise HTTPException(status_code=409, detail="This email was already handled.")
+    application = connection.execute("SELECT id, status FROM applications WHERE id = ?", (request.application_id,)).fetchone()
+    if application is None:
+        raise HTTPException(status_code=404, detail="That application is not in your tracker.")
+    before = str(application["status"])
+    # Only an application you saved or prepared moves to Applied; one already past that keeps its stage.
+    after = before
+    if before in ("saved", "preparing", "ready_to_apply"):
+        _, after = _apply_proposed_status(connection, request.application_id, "applied", occurred_at=suggestion["received_at"])
+    connection.execute(
+        "UPDATE email_application_suggestions SET status = 'added', application_id = ?, added_automatically = 0 WHERE id = ?",
+        (request.application_id, suggestion_id),
+    )
+    connection.commit()
+    return {"suggestion_id": suggestion_id, "application_id": request.application_id, "status_before": before, "status": after,
+            "applied_at": suggestion["received_at"]}
 
 
 @router.post("/{suggestion_id}/dismiss")
