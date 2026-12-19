@@ -1451,7 +1451,7 @@ def list_jobs(
         items.append(
             {
                 "review": job_review.describe(review_rows.get(job.id)),
-                "is_new": bool(job.first_seen_at and job.first_seen_at >= datetime.utcnow() - timedelta(days=NEW_JOB_DAYS)),
+                "is_new": bool(job.first_seen_at and job.first_seen_at.replace(tzinfo=None) >= datetime.utcnow() - timedelta(days=NEW_JOB_DAYS)),
                 "id": job.id,
                 "external_id": job.external_id,
                 "title": job.title,

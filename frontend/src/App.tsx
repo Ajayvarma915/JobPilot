@@ -516,8 +516,11 @@ function App() {
 
   const openResumeForJob = (job: Job) => {
     // Read the job's own required and preferred skills instead of asking you to type them.
-    const required = (job.match?.required_skills ?? []).join(", ");
-    const preferred = (job.match?.preferred_skills ?? []).join(", ");
+    // A posting that only mentions its languages in passing has no formal "required" list, yet the match still knows
+    // which of them you have. Use every skill the job mentions, so the resume is still tailored to it.
+    const unique = (lists: Array<string[] | undefined>) => [...new Set(lists.flatMap((list) => list ?? []))];
+    const required = unique([job.match?.required_skills, job.match?.matched_required_skills, job.match?.missing_required_skills]).join(", ");
+    const preferred = unique([job.match?.preferred_skills, job.match?.matched_preferred_skills]).join(", ");
     const description = job.description || "";
     setJobTitle(job.title);
     setJobDescription(description);

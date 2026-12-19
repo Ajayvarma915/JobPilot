@@ -655,14 +655,31 @@ async function fillCurrentTab() {
   setStatus("Looking for clearly labelled fields…");
 
   try {
-    // Load the pure matching rules into the page first; they cannot touch the page by themselves.
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["field_matcher.js"],
-    });
+    // Many companies show a job system's form inside their own page (Stripe does with Greenhouse). That form is a
+    // separate frame, which Chrome only lets this extension read after you allow those job-system sites, once.
+    let frameNote = "";
+    try {
+      const wanted = { origins: JobPilotMatcher.EMBEDDED_FORM_ORIGINS };
+      if (!(await chrome.permissions.contains(wanted)) && !(await chrome.permissions.request(wanted))) {
+        frameNote = "\nForms embedded from job-system sites were not read because that permission was declined.";
+      }
+    } catch {
+      frameNote = "\nForms embedded from job-system sites could not be checked for permission.";
+    }
 
-    const execution = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+    // Load the pure matching rules into the page first; they cannot touch the page by themselves.
+    const run = async (details) => {
+      try {
+        return await chrome.scripting.executeScript({ ...details, target: { tabId: tab.id, allFrames: true } });
+      } catch {
+        // A frame that may not be read makes Chrome refuse the whole request; fall back to the main page only.
+        frameNote ||= "\nSome frames of this page could not be read, so only the main page was checked.";
+        return chrome.scripting.executeScript({ ...details, target: { tabId: tab.id } });
+      }
+    };
+    await run({ files: ["field_matcher.js"] });
+
+    const execution = await run({
       func: fillSupportedFields,
       args: [
         selectedPreparation.profile || {},
@@ -671,7 +688,7 @@ async function fillCurrentTab() {
       ],
     });
 
-    const result = execution?.[0]?.result;
+    const result = JobPilotMatcher.mergeFrameResults((execution || []).map((entry) => entry?.result));
 
     if (!result) {
       throw new Error("The page did not return a fill result.");
@@ -730,6 +747,11 @@ async function fillCurrentTab() {
 
       messageType = "error";
     }
+
+    if (result.framesScanned > 1) {
+      message += `\nChecked ${result.framesScanned} parts of this page (the form may be inside the company's page).`;
+    }
+    message += frameNote;
 
     if (result.portal) {
       message +=

@@ -39,6 +39,25 @@ def content_hash(values: dict[str, Any]) -> str:
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
+_dates_repaired: set[int] = set()
+
+
+def _repair_job_times(bind) -> None:
+    """Jobs made from emails were once saved with "+00:00" on their times while all others have none, which
+    made comparing them crash the job list. Strip it (the times are already UTC). Runs once per start."""
+    if id(bind) in _dates_repaired:
+        return
+    _dates_repaired.add(id(bind))
+    if not inspect(bind).has_table("jobs"):
+        return
+    columns = {column["name"] for column in inspect(bind).get_columns("jobs")}
+    wanted = [name for name in ("first_seen_at", "last_seen_at", "created_at", "updated_at", "posted_at") if name in columns]
+    with bind.begin() as connection:
+        for name in wanted:
+            connection.exec_driver_sql(
+                f"UPDATE jobs SET {name} = substr({name}, 1, instr({name}, '+') - 1) WHERE {name} LIKE '%+00:00'")
+
+
 def ensure_support_tables(bind) -> None:
     """Create the additive tables (job history, review queue) if an older database lacks them.
 
@@ -47,6 +66,7 @@ def ensure_support_tables(bind) -> None:
     """
     JobVersion.__table__.create(bind=bind, checkfirst=True)
     JobReview.__table__.create(bind=bind, checkfirst=True)
+    _repair_job_times(bind)
     # A source_health table written by an older version lacks newer columns; reading it would fail
     # ("no such column") and the coverage and health screens would silently lose every company.
     inspector = inspect(bind)

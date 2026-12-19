@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "JobPilot Form Assistant",
-  "version": "0.2.0",
-  "description": "Prefills clearly identified application fields and records manually confirmed submissions in your local JobPilot tracker. It never submits forms.",
+  "version": "0.3.0",
+  "description": "Prefills clearly identified application fields (including forms embedded in a company's own page) and records manually confirmed submissions in your local JobPilot tracker. It never submits forms.",
   "permissions": [
     "activeTab",
     "scripting"
@@ -13,5 +13,13 @@
   "action": {
     "default_title": "JobPilot Form Assistant",
     "default_popup": "popup.html"
-  }
+  },
+  "optional_host_permissions": [
+    "https://*.greenhouse.io/*",
+    "https://*.lever.co/*",
+    "https://*.ashbyhq.com/*",
+    "https://*.smartrecruiters.com/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.oraclecloud.com/*"
+  ]
 }

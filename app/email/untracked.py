@@ -262,6 +262,7 @@ def _create_application(connection: sqlite3.Connection, suggestion: sqlite3.Row,
                         note: str, url: str = "", job_id: int | None = None, automatic: bool = False) -> tuple[int, int]:
     """Add one Applied application for a confirmation email, on an existing job when its ID is known."""
     now = _utc_now()
+    job_now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()  # jobs store plain UTC times, without "+00:00"
     message_id = suggestion["gmail_message_id"]
     if job_id is None:
         company = connection.execute("SELECT id FROM companies WHERE name = ? COLLATE NOCASE", (company_name,)).fetchone()
@@ -276,8 +277,8 @@ def _create_application(connection: sqlite3.Connection, suggestion: sqlite3.Row,
         job_id = int(job["id"]) if job else _insert(connection, "jobs", {
             "company_id": company_id, "external_id": external_id, "title": title, "location": None, "url": url,
             "description": "Added from an application confirmation email. Open the original email for the posting details.",
-            "source": "email_application", "first_seen_at": now, "last_seen_at": now, "is_active": 1,
-            "created_at": now, "updated_at": now,  # NOT NULL in the real jobs table
+            "source": "email_application", "first_seen_at": job_now, "last_seen_at": job_now, "is_active": 1,
+            "created_at": job_now, "updated_at": job_now,  # NOT NULL in the real jobs table
         })
     if connection.execute("SELECT 1 FROM applications WHERE job_id = ?", (job_id,)).fetchone():
         raise HTTPException(status_code=409, detail="This job is already tracked.")

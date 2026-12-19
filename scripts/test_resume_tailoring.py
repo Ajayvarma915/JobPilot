@@ -165,6 +165,26 @@ def test_confirmed_skills_with_symbols_do_not_collide_and_still_print() -> None:
         check("C++" in pdf_text and "C#" in pdf_text, "and they print in the PDF too")
 
 
+def test_skills_the_master_prints_elsewhere_do_not_get_their_own_line() -> None:
+    """Regression: master entries such as "API" or "CI/CD" (printed inside other skill lines) appeared again as
+    "Other Skills: API" on every tailored resume. Only skills you confirmed for the resume get that line."""
+    grouped = {"category": "skill", "title": "Java", "statement": "Listed skill Java",
+               "metadata": {"print_group": "Languages", "print_order": 0, "print_text": "Java"}}
+    unprinted = {"category": "skill", "title": "API", "statement": "Listed skill API", "metadata": {},
+                 "source": {"file": "master resume", "section": "skills", "text": "API"}}
+    confirmed = {"category": "skill", "title": "Rust", "statement": "Listed skill Rust", "metadata": {},
+                 "source": {"file": "your confirmation for this resume", "section": "skills", "text": "Rust"}}
+
+    def skill_text(records: list[dict]) -> str:
+        layout = build_layout(records, {"name": "A B"}, None)
+        return " | ".join("".join(run.text for run in item.runs) for section in layout.sections for item in section.items)
+
+    without = skill_text([grouped, unprinted])
+    check("Other Skills" not in without and "API" not in without, f"an unprinted master entry stays off the page: {without}")
+    with_confirmed = skill_text([grouped, unprinted, confirmed])
+    check("Rust" in with_confirmed and "API" not in with_confirmed, f"a skill you confirmed prints: {with_confirmed}")
+
+
 def test_font_is_calibri_when_available() -> None:
     fonts = _fonts()
     if fonts["family"] == "Helvetica":
@@ -186,6 +206,7 @@ TESTS = [
     ("A long resume is trimmed to one page without breaking a bullet", test_long_resume_is_trimmed_to_one_page_without_breaking_a_bullet),
     ("PDF and DOCX follow the master style", test_pdf_and_docx_follow_the_master_style),
     ("Confirmed skills with symbols keep separate ids and print", test_confirmed_skills_with_symbols_do_not_collide_and_still_print),
+    ("Master skills printed elsewhere get no extra line", test_skills_the_master_prints_elsewhere_do_not_get_their_own_line),
     ("The PDF uses Calibri when it is installed", test_font_is_calibri_when_available),
 ]
 

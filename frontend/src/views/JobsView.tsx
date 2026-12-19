@@ -355,6 +355,16 @@ export function JobsView({
                 : "Try another keyword, company, location or source.")
             }
           />
+          {reviewScope === "main" && /to review/.test(companyNotes[filterDraft.company] ?? "") && (
+            <div className="flex flex-col items-center gap-2 pb-7 text-center">
+              <p className="max-w-md text-[11px] leading-5 text-slate-400">
+                Those jobs fit your role and place, but the posting does not say how many years of experience it wants, so they wait for your decision.
+              </p>
+              <button className="primary-button" onClick={() => onReviewScope("review")}>
+                Show the jobs to review
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-3">

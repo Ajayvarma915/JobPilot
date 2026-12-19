@@ -152,6 +152,11 @@ def _education(item: dict[str, Any]) -> Line:
     return Line(runs, "body")
 
 
+def _confirmed_for_this_resume(record: dict[str, Any]) -> bool:
+    source = record.get("source") if isinstance(record.get("source"), dict) else {}
+    return bool(record.get("user_confirmed")) or source.get("file") == "your confirmation for this resume"
+
+
 def _skill_lines(records: list[dict[str, Any]], matches: list[str] | None = None) -> list[Line]:
     """Grouped like the master ("Languages: Java, Python"). Skills the job asks for come first inside each group.
 
@@ -164,7 +169,9 @@ def _skill_lines(records: list[dict[str, Any]], matches: list[str] | None = None
         from app.resume.resume_parser import PROGRAMMING_LANGUAGES
 
         have_languages = any(r["metadata"]["print_group"] == "Languages" for r in placed)
-        extra = [r for r in records if r not in placed and _clean(r.get("title"))]
+        # Only skills you confirmed for this resume. Entries of your master resume that it prints inside other
+        # lines (such as "CI/CD (Azure Pipelines)") have no group of their own and must not appear again.
+        extra = [r for r in records if r not in placed and _clean(r.get("title")) and _confirmed_for_this_resume(r)]
         for offset, record in enumerate(extra):
             title = _clean(record.get("title"))
             label = "Languages" if (title in PROGRAMMING_LANGUAGES and have_languages) else "Other Skills"

@@ -184,5 +184,49 @@
     return { id: match.id, name: match.name, recognised: true, note: match.note || null };
   }
 
-  return { IGNORED_TYPES, normalize, classifyField, splitName, pickSelectOption, detectPortal };
+  // A page can hold several frames (a company's own page with a job system's form inside it). Each frame reports on
+  // its own fields; this joins the reports into one. Portal: a recognised job system wins over the outer page.
+  function mergeFrameResults(frames) {
+    const reports = (frames || []).filter(Boolean);
+    const ok = reports.filter((report) => !report.error);
+    if (ok.length === 0) {
+      const failed = reports.find((report) => report.error);
+      return { error: failed ? failed.error : "The page did not return a fill result." };
+    }
+    const total = (key) => ok.reduce((sum, report) => sum + (report[key] || 0), 0);
+    const all = (key) => ok.flatMap((report) => report[key] || []);
+    const best = [...ok].sort(
+      (a, b) =>
+        (b.recognizedFieldCount || 0) - (a.recognizedFieldCount || 0) ||
+        (b.visibleControlCount || 0) - (a.visibleControlCount || 0)
+    )[0];
+    return {
+      filledCount: total("filledCount"),
+      filled: all("filled"),
+      skippedExistingCount: total("skippedExistingCount"),
+      skippedExisting: all("skippedExisting"),
+      unsupportedCount: total("unsupportedCount"),
+      skippedUnsupported: all("skippedUnsupported"),
+      recognizedFieldCount: total("recognizedFieldCount"),
+      visibleControlCount: total("visibleControlCount"),
+      formCount: total("formCount"),
+      framesScanned: ok.length,
+      pageTitle: best.pageTitle,
+      pageUrl: best.pageUrl,
+      portal: (ok.map((report) => report.portal).find((portal) => portal && portal.recognised)) || best.portal,
+      missingProfileValues: [...new Set(all("missingProfileValues"))],
+      customQuestionsLeftForManualReview: true,
+      resumeUploadLeftForManualReview: true,
+      submitted: false,
+      note: best.note,
+    };
+  }
+
+  // The sites a company page may embed an application form from (matches the portals above).
+  const EMBEDDED_FORM_ORIGINS = [
+    "https://*.greenhouse.io/*", "https://*.lever.co/*", "https://*.ashbyhq.com/*",
+    "https://*.smartrecruiters.com/*", "https://*.myworkdayjobs.com/*", "https://*.oraclecloud.com/*",
+  ];
+
+  return { IGNORED_TYPES, normalize, classifyField, splitName, pickSelectOption, detectPortal, mergeFrameResults, EMBEDDED_FORM_ORIGINS };
 });

@@ -124,5 +124,31 @@ test("the manifest stays minimal and the matcher is injected as a packaged file"
   if (!/files:\s*\["field_matcher\.js"\]/.test(popupSource)) throw new Error("popup.js must inject field_matcher.js");
 });
 
+test("results from every frame of a page are combined, and a recognised job system wins over the outer page", () => {
+  const outer = { filledCount: 0, skippedExistingCount: 1, unsupportedCount: 0, recognizedFieldCount: 1, visibleControlCount: 3, formCount: 0,
+    filled: [], skippedExisting: ["search"], skippedUnsupported: [], missingProfileValues: [], pageUrl: "https://company.example/jobs",
+    portal: matcher.detectPortal("https://company.example/jobs"), note: "outer" };
+  const form = { filledCount: 4, skippedExistingCount: 0, unsupportedCount: 1, recognizedFieldCount: 5, visibleControlCount: 9, formCount: 1,
+    filled: ["first name", "last name", "email", "phone"], skippedExisting: [], skippedUnsupported: ["location"], missingProfileValues: ["phone"],
+    pageUrl: "https://job-boards.greenhouse.io/embed/job_app", portal: matcher.detectPortal("https://job-boards.greenhouse.io/embed/job_app"), note: "form" };
+  const merged = matcher.mergeFrameResults([outer, form]);
+  equal([merged.filledCount, merged.recognizedFieldCount, merged.framesScanned], [4, 6, 2], "totals add up across frames");
+  equal(merged.portal.id, "greenhouse", "the job system is reported, not the outer page");
+  equal(merged.note, "form", "the note comes from the frame that had the form");
+  equal(merged.submitted, false, "never submitted");
+  equal(matcher.mergeFrameResults([undefined, { error: "blocked" }]).error, "blocked", "an error is passed on when no frame worked");
+  equal(matcher.mergeFrameResults([outer, { error: "blocked" }]).framesScanned, 1, "one blocked frame does not hide the others");
+});
+
+test("reading job-system frames is an optional permission limited to the known portals, never <all_urls>", () => {
+  equal(manifest.host_permissions, ["http://127.0.0.1:8000/*"], "required host permissions stay local only");
+  equal([...manifest.optional_host_permissions].sort(), [...matcher.EMBEDDED_FORM_ORIGINS].sort(), "optional hosts match the code");
+  for (const origin of manifest.optional_host_permissions) {
+    if (!/^https:\/\/\*\.[a-z0-9.]+\/\*$/.test(origin) || origin.includes("<all_urls>")) throw new Error(`unexpected origin ${origin}`);
+  }
+  if (/<all_urls>|"\*:\/\/\*\/\*"/.test(JSON.stringify(manifest))) throw new Error("manifest must not ask for every site");
+  if (!/allFrames:\s*true/.test(popupSource)) throw new Error("popup.js must scan all frames");
+});
+
 console.log(`\nTests: ${failed === 0 ? "all passed" : `${failed} failed`}`);
 process.exit(failed === 0 ? 0 : 1);

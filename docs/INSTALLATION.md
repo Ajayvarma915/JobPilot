@@ -63,9 +63,11 @@ The OAuth consent screen is in "Testing" mode unless you publish it; add your ow
 
 1. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select `browser_extension/jobpilot-form-assistant`.
 2. Make sure the backend is running, open an employer application page, click the extension, pick the tracked application and press **Fill supported fields**.
-3. Review every field, attach your resume yourself and submit the form yourself. Afterwards use **Confirm I submitted this application** so JobPilot records the real submission time.
+3. Review every field, attach your resume yourself and submit the form yourself. With email connected you do not need the "Confirm I submitted" button: the confirmation email marks the job Applied.
 
-The extension is limited to `http://127.0.0.1:8000` and the active tab. It has been tested on synthetic examples and unit tests only; try it on a real form before relying on it.
+Some companies (Stripe, for example) show a job system's form inside their own page. The first time you press **Fill supported fields**, Chrome asks whether the extension may read the job-system sites (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Oracle). Allow it to fill such forms; decline and it only reads the company's own page. After updating the extension files, press the reload arrow on its card in `chrome://extensions`.
+
+The extension has no permanent access to any site except `http://127.0.0.1:8000`, and the active tab when you click it. Dropdown and search-as-you-type fields (country, city) are left for you to fill. It was first tried on a real form (Stripe on Greenhouse) on 19 Dec 2026, which found the frame problem described above; the fix has been tested on synthetic examples and unit tests only.
 
 ## 7. Verify the installation
 
