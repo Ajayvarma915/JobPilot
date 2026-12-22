@@ -1,8 +1,48 @@
+"""Match fields, early-career default and multi-city search, on a temporary database with made-up jobs.
+
+No network and none of your own data: the jobs below are written here, so the test means the same on any machine.
+"""
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+import os
+import sqlite3
+import tempfile
+from pathlib import Path
 
-from app.api.main import app
+_TEMP_DIR = tempfile.TemporaryDirectory()
+DATABASE = Path(_TEMP_DIR.name) / "match_api.db"
+os.environ["JOBPILOT_DATABASE_PATH"] = str(DATABASE)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.api.main import app  # noqa: E402
+from app.db.database import Base, engine  # noqa: E402
+
+EARLY = "Minimum qualifications: 1 year of software development experience. Build backend services in Python and Java."
+SENIOR = "Minimum qualifications: 8 years of software development experience. Lead the design of large backend systems."
+STAMP = "2026-12-20T10:00:00"
+JOBS = [
+    ("g1", "Software Engineer, Backend", "Hyderabad, India; Bengaluru, India", EARLY),
+    ("g2", "Software Engineer, Infrastructure", "Bengaluru, India", EARLY),
+    ("g3", "Software Engineer III, Systems", "Bengaluru, India", SENIOR),
+    ("g4", "Software Engineer, Cloud", "Hyderabad, India", EARLY),
+]
+
+
+def seed_jobs() -> None:
+    """Make the tables and write four Google jobs: one in both cities, two single-city, one senior."""
+    Base.metadata.create_all(bind=engine)
+    connection = sqlite3.connect(DATABASE)
+    try:
+        connection.execute("INSERT INTO companies (id, name, created_at) VALUES (1, 'Google', ?)", (STAMP,))
+        for key, title, location, description in JOBS:
+            connection.execute(
+                "INSERT INTO jobs (company_id, external_id, title, location, url, description, source, first_seen_at, last_seen_at, is_active, created_at) "
+                "VALUES (1, ?, ?, ?, ?, ?, 'google_careers', ?, ?, 1, ?)",
+                (key, title, location, f"https://careers.example/{key}", description, STAMP, STAMP, STAMP))
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def check(condition: bool, message: str) -> None:
@@ -149,6 +189,7 @@ def main() -> int:
     passed = 0
     failed = 0
 
+    seed_jobs()
     with TestClient(app) as client:
         for index, (name, test) in enumerate(tests, start=1):
             try:

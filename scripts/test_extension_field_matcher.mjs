@@ -140,6 +140,16 @@ test("results from every frame of a page are combined, and a recognised job syst
   equal(matcher.mergeFrameResults([outer, { error: "blocked" }]).framesScanned, 1, "one blocked frame does not hide the others");
 });
 
+test("a drop-down drawn as a text box is left to you, using the attributes of a real Greenhouse form", () => {
+  // Read from a live Greenhouse form (Databricks): work authorisation and sponsorship are react-select drop-downs.
+  equal(matcher.isCustomDropdown({ role: "combobox", ariaHasPopup: "true" }), true, "a combobox is a drop-down");
+  equal(matcher.isCustomDropdown({ role: null, ariaHasPopup: "listbox" }), true, "anything that opens a popup list is one");
+  equal(matcher.isCustomDropdown({ role: null, ariaHasPopup: null }), false, "a plain text box is not");
+  equal(matcher.isCustomDropdown({ role: "textbox", ariaHasPopup: "false" }), false, "an explicit false is not");
+  equal(matcher.isCustomDropdown(undefined), false, "nothing to read, nothing to skip");
+  if (!/isCustomDropdown/.test(popupSource)) throw new Error("the fill step must use the drop-down rule");
+});
+
 test("reading job-system frames is an optional permission limited to the known portals, never <all_urls>", () => {
   equal(manifest.host_permissions, ["http://127.0.0.1:8000/*"], "required host permissions stay local only");
   equal([...manifest.optional_host_permissions].sort(), [...matcher.EMBEDDED_FORM_ORIGINS].sort(), "optional hosts match the code");

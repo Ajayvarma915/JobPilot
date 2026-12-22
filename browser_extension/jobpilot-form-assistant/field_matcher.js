@@ -228,5 +228,13 @@
     "https://*.smartrecruiters.com/*", "https://*.myworkdayjobs.com/*", "https://*.oraclecloud.com/*",
   ];
 
-  return { IGNORED_TYPES, normalize, classifyField, splitName, pickSelectOption, detectPortal, mergeFrameResults, EMBEDDED_FORM_ORIGINS };
+  // Many job forms (Greenhouse among them) draw their drop-downs as a text box that only looks like one.
+  // Typing into it changes nothing the form can see, so such a control must be left to you, and reported so.
+  function isCustomDropdown(attributes) {
+    const role = normalize(attributes && attributes.role);
+    const popup = normalize(attributes && attributes.ariaHasPopup);
+    return role === "combobox" || role === "listbox" || (popup !== "" && popup !== "false");
+  }
+
+  return { IGNORED_TYPES, normalize, classifyField, splitName, pickSelectOption, detectPortal, mergeFrameResults, isCustomDropdown, EMBEDDED_FORM_ORIGINS };
 });

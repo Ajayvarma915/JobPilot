@@ -25,6 +25,14 @@ An honest account of what has and has not been verified is in [PROJECT_STATUS.md
 
 **Double-click `Start JobPilot.bat`** in the project folder. It opens JobPilot in your browser at http://127.0.0.1:8000. Leave its window open while you use it; close the window to stop. The first start builds the web page (about a minute). Tip: right-click the file, then Send to, then Desktop (create shortcut), to start it from your desktop.
 
+**Start it automatically when you sign in to Windows (optional).** Run this once in PowerShell from the project folder; JobPilot then starts hidden at every sign-in, so http://127.0.0.1:8000 is always there and no window can be closed by mistake:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\register_autostart.ps1
+```
+
+Undo it with `-Remove` on the same command. To stop JobPilot for now: `Stop-ScheduledTask -TaskName "JobPilot start at sign-in"`. Its messages go to `data\jobpilot_server.log`. Double-clicking `Start JobPilot.bat` while it runs just opens the browser. After you change the code, stop and start the task so the change loads.
+
 The first screen, **Start here**, says what to do next and shows the four steps: find jobs, track and tailor, apply on the company's site, and let email keep it up to date.
 
 ## First-time setup and development (Windows PowerShell)

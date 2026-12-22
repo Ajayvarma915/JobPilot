@@ -515,6 +515,12 @@ function fillSupportedFields(
       continue;
     }
 
+    // A drop-down drawn as a text box cannot be filled by typing; say so instead of claiming it was filled.
+    if (matcher.isCustomDropdown({ role: element.getAttribute("role"), ariaHasPopup: element.getAttribute("aria-haspopup") })) {
+      skippedUnsupported.push(labelFor(element) || kind);
+      continue;
+    }
+
     const didFill = setControlValue(element, value, kind);
 
     if (didFill) {

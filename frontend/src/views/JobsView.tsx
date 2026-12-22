@@ -350,9 +350,11 @@ export function JobsView({
               (filterDraft.company && companyNotes[filterDraft.company]
                 ? `${filterDraft.company}: ${companyNotes[filterDraft.company]}. `
                 : "") +
-              (filterDraft.career_level === "early"
-                ? "No jobs matched all filters and the early-career rules. Choose All role levels to inspect other jobs."
-                : "Try another keyword, company, location or source.")
+              (reviewScope === "review"
+                ? "Nothing is waiting for your decision with these filters. The early-career rule applies here too, so jobs asking for more experience are hidden; choose All role levels to see every job held for review."
+                : filterDraft.career_level === "early"
+                  ? "No jobs matched all filters and the early-career rules. Choose All role levels to inspect other jobs."
+                  : "Try another keyword, company, location or source.")
             }
           />
           {reviewScope === "main" && /to review/.test(companyNotes[filterDraft.company] ?? "") && (
