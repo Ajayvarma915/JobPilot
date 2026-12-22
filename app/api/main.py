@@ -964,7 +964,8 @@ def company_coverage(db: Session = Depends(get_db)) -> dict[str, Any]:
     rows = db.execute(
         select(Company.name, func.count(Job.id), func.sum(case((job_review.scope_clause("review"), 1), else_=0)))
         .join(Job, Job.company_id == Company.id)
-        .where(Job.is_active.is_(True), job_review.not_hidden_clause() | job_review.scope_clause("review"))
+        .where(Job.is_active.is_(True), job_review.confirmed_clause(db),  # the same "seen recently" rule as the job list
+               job_review.not_hidden_clause() | job_review.scope_clause("review"))
         .group_by(Company.name)
     ).all()
     for name, total, review in rows:

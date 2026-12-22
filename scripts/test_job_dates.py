@@ -83,10 +83,36 @@ def test_jobs_made_from_an_email_use_plain_times() -> None:
         connection.close()
 
 
+def test_company_counts_follow_the_same_recent_rule_as_the_list() -> None:
+    """Regression: "Stripe: 1 job, 4 to review" was shown above an empty list, because the counts included jobs the
+    list hides for not having been seen in over two weeks."""
+    connection = sqlite3.connect(DATABASE)
+    try:
+        connection.execute("INSERT INTO companies (id, name, created_at) VALUES (99, 'OldCo', '2026-11-01T00:00:00')")
+        for n in range(26):  # enough recent jobs for "the latest update" to be recognised
+            add_job(connection, f"recent-{n}", "2026-12-20T10:00:00")
+        connection.execute(
+            "INSERT INTO jobs (company_id, external_id, title, location, url, description, source, first_seen_at, last_seen_at, is_active, created_at) "
+            "VALUES (99, 'old', 'Software Engineer', 'Pune, India', 'https://old.example/1', 'Build things.', 'greenhouse:oldco', "
+            "'2026-11-01T10:00:00', '2026-11-01T10:00:00', 1, '2026-11-01T10:00:00')")
+        old_id = connection.execute("SELECT id FROM jobs WHERE external_id = 'old'").fetchone()[0]
+        connection.execute("CREATE TABLE IF NOT EXISTS job_reviews (job_id INTEGER PRIMARY KEY, status TEXT NOT NULL, flags TEXT, created_at TEXT, decided_at TEXT)")
+        connection.execute("INSERT OR REPLACE INTO job_reviews (job_id, status, flags, created_at) VALUES (?, 'pending', '', '2026-11-01T10:00:00')", (old_id,))
+        connection.commit()
+    finally:
+        connection.close()
+    client = TestClient(api_main.app)
+    items = {item["name"]: item for item in client.get("/api/companies/coverage").json()["items"]}
+    check(items.get("OldCo", {"review": 0, "shown": 0})["review"] == 0 and items.get("OldCo", {"shown": 0})["shown"] == 0,
+          f"a stale job is not counted: {items.get('OldCo')}")
+    check(items["Acme"]["shown"] >= 26, f"recent jobs still are: {items['Acme']['shown']}")
+
+
 TESTS = [
     ("A job time with a timezone does not break the list", test_a_job_time_with_a_timezone_does_not_break_the_list),
     ("Old rows with a timezone are repaired", test_old_rows_are_repaired_once_per_start),
     ("Jobs made from an email use plain times", test_jobs_made_from_an_email_use_plain_times),
+    ("Company counts follow the same recent rule as the list", test_company_counts_follow_the_same_recent_rule_as_the_list),
 ]
 
 
