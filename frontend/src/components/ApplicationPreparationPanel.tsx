@@ -316,9 +316,9 @@ export default function ApplicationPreparationPanel({
         className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-300/15 bg-blue-400/[0.04] px-3.5 py-3 text-left hover:bg-blue-400/[0.07]"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 text-[11px] font-semibold text-blue-100">
+        <span className="flex items-center gap-2 text-xs font-semibold text-blue-100">
           <ClipboardCheck size={14} /> Prepare application
-          {preparation?.prepared && <span className="rounded-full border border-emerald-400/20 px-2 py-0.5 text-[9px] text-emerald-300">Profile ready</span>}
+          {preparation?.prepared && <span className="rounded-full border border-emerald-400/20 px-2 py-0.5 text-xs text-emerald-300">Profile ready</span>}
         </span>
         <ChevronDown size={14} className={`text-slate-400 transition ${open ? "rotate-180" : ""}`} />
       </button>
@@ -328,7 +328,7 @@ export default function ApplicationPreparationPanel({
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
             <div>
               <p className="text-xs font-semibold text-slate-100">{jobTitle} · {company}</p>
-              <p className="mt-1 text-[10px] text-slate-500">Reusable profile details are stored locally and can be edited for this application.</p>
+              <p className="mt-1 text-xs text-slate-500">Reusable profile details are stored locally and can be edited for this application.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="secondary-button !px-3 !py-2" onClick={() => void onTailorResume(jobId)}>
@@ -345,14 +345,14 @@ export default function ApplicationPreparationPanel({
           {loading && (
             <div className="flex items-center gap-2 py-4 text-xs text-slate-400"><LoaderCircle size={14} className="loading-ring" /> Loading preparation details...</div>
           )}
-          {!loading && error && <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[11px] text-rose-200">{error}</p>}
+          {!loading && error && <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs text-rose-200">{error}</p>}
           {!loading && preparation && (
             <>
               <div>
-                <h4 className="mb-2 text-[11px] font-semibold text-slate-200">Application profile</h4>
+                <h4 className="mb-2 text-xs font-semibold text-slate-200">Application profile</h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {PROFILE_FIELDS.map((field) => (
-                    <label key={field.key} className="block text-[10px] font-medium text-slate-400">
+                    <label key={field.key} className="block text-xs font-medium text-slate-400">
                       {field.label}
                       <input
                         className={inputClass()}
@@ -364,7 +364,7 @@ export default function ApplicationPreparationPanel({
                       />
                     </label>
                   ))}
-                  <label className="block text-[10px] font-medium text-slate-400">
+                  <label className="block text-xs font-medium text-slate-400">
                     Requires sponsorship?
                     <select className={inputClass()} value={profile.requires_sponsorship} onChange={(event) => updateProfile("requires_sponsorship", event.target.value)}>
                       <option value="">Not specified</option>
@@ -377,7 +377,7 @@ export default function ApplicationPreparationPanel({
               </div>
 
               <div>
-                <h4 className="mb-2 text-[11px] font-semibold text-slate-200">Tailored resume</h4>
+                <h4 className="mb-2 text-xs font-semibold text-slate-200">Tailored resume</h4>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <select className="field" value={resumeFilename} onChange={(event) => setResumeFilename(event.target.value)}>
                     <option value="">Select a generated PDF or DOCX resume</option>
@@ -391,12 +391,12 @@ export default function ApplicationPreparationPanel({
                     </a>
                   )}
                 </div>
-                {preparation.resume_options.length === 0 && <p className="mt-1 text-[10px] text-amber-200">No generated resume found. Use Tailor resume to open Resume Studio.</p>}
+                {preparation.resume_options.length === 0 && <p className="mt-1 text-xs text-amber-200">No generated resume found. Use Tailor resume to open Resume Studio.</p>}
               </div>
 
               <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <h4 className="text-[11px] font-semibold text-slate-200">Cover letter draft</h4>
+                  <h4 className="text-xs font-semibold text-slate-200">Cover letter draft</h4>
                   <button type="button" className="secondary-button !px-2.5 !py-1.5" disabled={!coverLetter.trim()} onClick={() => void copyCoverLetter()}><Copy size={11} /> Copy</button>
                 </div>
                 <textarea className="field min-h-32 resize-y" maxLength={16000} value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} placeholder="Paste or write a truthful, role-specific cover letter. Verify every claim before using it." />
@@ -404,10 +404,10 @@ export default function ApplicationPreparationPanel({
 
               <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
-                  <h4 className="text-[11px] font-semibold text-slate-200">Employer-specific questions</h4>
+                  <h4 className="text-xs font-semibold text-slate-200">Employer-specific questions</h4>
                   <button type="button" className="secondary-button !px-2.5 !py-1.5" disabled={questions.length >= 15} onClick={() => setQuestions((items) => [...items, { question: "", answer: "" }])}><Plus size={11} /> Add question</button>
                 </div>
-                {questions.length === 0 ? <p className="text-[10px] text-slate-500">Add questions from the employer form and prepare accurate answers here.</p> : (
+                {questions.length === 0 ? <p className="text-xs text-slate-500">Add questions from the employer form and prepare accurate answers here.</p> : (
                   <div className="space-y-2">
                     {questions.map((item, index) => (
                       <div key={index} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-700/40 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_auto]">
@@ -421,7 +421,7 @@ export default function ApplicationPreparationPanel({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/40 pt-3">
-                <div className="text-[10px] text-slate-400">
+                <div className="text-xs text-slate-400">
                   {preparation.prepared ? <span className="text-emerald-300">Preparation profile checks passed.</span> : `${preparation.blockers.length} preparation item(s) still need attention.`}
                 </div>
                 <button type="button" className="primary-button !px-3 !py-2" disabled={saving} onClick={() => void savePreparation()}>
@@ -430,22 +430,22 @@ export default function ApplicationPreparationPanel({
               </div>
 
               {!preparation.prepared && preparation.blockers.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-[10px] text-amber-200">{preparation.blockers.map((item) => <li key={item}>{item}</li>)}</ul>
+                <ul className="list-disc space-y-1 pl-5 text-xs text-amber-200">{preparation.blockers.map((item) => <li key={item}>{item}</li>)}</ul>
               )}
 
               {readiness && (
                 <div className="space-y-3 rounded-xl border border-slate-700/50 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-[11px] font-semibold text-slate-100">Application readiness</h4>
-                      <p className="mt-1 text-[10px] text-slate-500">{readiness.completed_checks}/{readiness.total_checks} checks passed · {readiness.readiness_label}</p>
+                      <h4 className="text-xs font-semibold text-slate-100">Application readiness</h4>
+                      <p className="mt-1 text-xs text-slate-500">{readiness.completed_checks}/{readiness.total_checks} checks passed · {readiness.readiness_label}</p>
                     </div>
-                    <span className={`rounded-full border px-2.5 py-1 text-[9px] ${readiness.ready ? "border-emerald-400/20 text-emerald-300" : "border-amber-300/20 text-amber-200"}`}>{readiness.ready ? "Checklist complete" : "Review required"}</span>
+                    <span className={`rounded-full border px-2.5 py-1 text-xs ${readiness.ready ? "border-emerald-400/20 text-emerald-300" : "border-amber-300/20 text-amber-200"}`}>{readiness.ready ? "Checklist complete" : "Review required"}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.round((readiness.completed_checks / Math.max(readiness.total_checks, 1)) * 100)}%` }} /></div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {reviewItems.map((item) => (
-                      <label key={item.key} className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-900/50 p-2.5 text-[10px] text-slate-300">
+                      <label key={item.key} className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-900/50 p-2.5 text-xs text-slate-300">
                         <input type="checkbox" className="mt-0.5 accent-emerald-400" checked={Boolean(readiness.review[item.key])} disabled={reviewSaving === item.key} onChange={(event) => void updateReview(item.key, event.target.checked)} />
                         <span>{item.label}</span>
                       </label>
@@ -453,20 +453,20 @@ export default function ApplicationPreparationPanel({
                   </div>
                   <div className="space-y-1.5">
                     {readiness.checks.filter((item) => item.blocking && !item.passed).map((item) => (
-                      <p key={item.id} className="flex items-start gap-2 text-[10px] text-amber-200"><span className="mt-0.5">•</span><span>{item.label}: {item.detail}</span></p>
+                      <p key={item.id} className="flex items-start gap-2 text-xs text-amber-200"><span className="mt-0.5">•</span><span>{item.label}: {item.detail}</span></p>
                     ))}
                   </div>
                   <button type="button" className="primary-button w-full" disabled={saving || !readiness.ready || !preparation.prepared || preparation.application_status === "ready_to_apply"} onClick={() => void markReady()}>
                     {saving ? <LoaderCircle size={13} className="loading-ring" /> : <CheckCircle2 size={13} />}
                     {preparation.application_status === "ready_to_apply" ? "Ready to apply" : "Mark ready to apply"}
                   </button>
-                  <p className="text-[10px] leading-4 text-slate-500">{readiness.submission_note}</p>
+                  <p className="text-xs leading-4 text-slate-500">{readiness.submission_note}</p>
                 </div>
               )}
             </>
           )}
-          {notice && <p className="rounded-lg border border-emerald-400/15 bg-emerald-400/[0.05] p-2.5 text-[10px] text-emerald-200">{notice}</p>}
-          <p className="text-[10px] text-slate-600">JobPilot stores preparation data locally. It does not autofill or submit an employer application.</p>
+          {notice && <p className="rounded-lg border border-emerald-400/15 bg-emerald-400/[0.05] p-2.5 text-xs text-emerald-200">{notice}</p>}
+          <p className="text-xs text-slate-600">JobPilot stores preparation data locally. It does not autofill or submit an employer application.</p>
         </div>
       )}
     </section>

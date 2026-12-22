@@ -30,13 +30,13 @@ export function ApplicationHistory({ applicationId, status }: { applicationId: n
 
   return (
     <div className="mt-3 border-t border-slate-800/70 pt-3" data-status={status}>
-      <button className="secondary-button !px-3 !py-1.5 text-[11px]" onClick={toggle}>
+      <button className="secondary-button !px-3 !py-1.5 text-xs" onClick={toggle}>
         <History size={13} />
         {open ? "Hide history" : "Show history"}
       </button>
-      {open && error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+      {open && error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
       {open && !error && items && (
-        <ol className="mt-2 space-y-1 text-[11px] text-slate-400">
+        <ol className="mt-2 space-y-1 text-xs text-slate-400">
           {items.length === 0 && <li>No history recorded yet.</li>}
           {items.map((item, index) => (
             <li key={`${item.changed_at}-${index}`}>

@@ -38,14 +38,14 @@ export function EmailAutoUpdate() {
         <input type="checkbox" className="mt-0.5" checked={enabled} onChange={(event) => change(event.target.checked)} />
         <span>
           <span className="font-semibold text-slate-100">Update my applications automatically when an email clearly matches</span>
-          <span className="mt-1 block text-[11px] text-slate-500">
+          <span className="mt-1 block text-xs text-slate-500">
             When the company and the role are clearly in the email, JobPilot moves that application on its own: confirmation to Applied (even if you only
             saved the job), then Assessment or shortlisted, Interview, Offer or Rejected. Every automatic change appears under Approved with the reason, and
             unclear emails still wait for you in Pending. Switch this off to approve everything yourself.
           </span>
         </span>
       </label>
-      {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
     </section>
   );
 }

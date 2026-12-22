@@ -79,12 +79,12 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
   const addedList = automatic.length > 0 && (
     <section className="panel rounded-2xl border border-emerald-300/20 p-4 sm:p-5">
       <h3 className="text-sm font-semibold text-slate-100">Tracked automatically from your email</h3>
-      <p className="mt-1 text-[11px] text-slate-400">
+      <p className="mt-1 text-xs text-slate-400">
         Confirmations that named the company and the role. If one is wrong, remove it on the Applications screen.
       </p>
       <ul className="mt-3 space-y-2">
         {automatic.map((item) => (
-          <li key={item.id} className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3 text-[11px]">
+          <li key={item.id} className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3 text-xs">
             <p className="text-slate-200">
               {[item.company_guess, item.title_guess].filter(Boolean).join(" · ")}
               {item.job_code ? <span className="text-slate-400"> · Job ID {item.job_code}</span> : null}
@@ -111,7 +111,7 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
         <MailQuestion size={18} className="mt-0.5 shrink-0 text-sky-300" />
         <div>
           <h3 className="text-sm font-semibold text-slate-100">Applications found in your email that you are not tracking</h3>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-400">
             These confirmation emails did not name the company or the role clearly enough to add on their own. Check both, then add them as Applied.
           </p>
         </div>
@@ -119,19 +119,19 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
       <ul className="mt-3 space-y-3">
         {waiting.map((item) => (
           <li key={item.id} className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {item.subject}
               {item.received_at ? ` · ${new Date(item.received_at).toLocaleDateString()}` : ""}
               {item.job_code ? ` · Job ID ${item.job_code}` : ""}
             </p>
             {(item.already_tracked?.length ?? 0) > 0 && (
               <div className="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] p-2.5">
-                <p className="text-[11px] text-amber-100">You already track a job at this company. Is this email about it?</p>
+                <p className="text-xs text-amber-100">You already track a job at this company. Is this email about it?</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.already_tracked?.map((tracked) => (
                     <button
                       key={tracked.application_id}
-                      className="secondary-button !px-3 !py-1.5 text-[11px]"
+                      className="secondary-button !px-3 !py-1.5 text-xs"
                       disabled={busyId === item.id}
                       onClick={() => link(item, tracked.application_id)}
                     >
@@ -161,7 +161,7 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
           </li>
         ))}
       </ul>
-      {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
     </section>
     </>
   );

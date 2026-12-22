@@ -180,13 +180,13 @@ export function NetworkView() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-slate-100">{contact.name}</h3>
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-xs text-slate-400">
                   {[contact.kind, contact.role_title, contact.company_name].filter(Boolean).join(" · ")}
                 </p>
-                {contact.notes && <p className="mt-2 text-[11px] text-slate-500">{contact.notes}</p>}
+                {contact.notes && <p className="mt-2 text-xs text-slate-500">{contact.notes}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <select
-                    className="field !w-auto !py-1 text-[11px]"
+                    className="field !w-auto !py-1 text-xs"
                     aria-label={`Referral status for ${contact.name}`}
                     value={contact.referral_status}
                     onChange={(event) => void changeReferral(contact, { referral_status: event.target.value })}
@@ -196,14 +196,14 @@ export function NetworkView() {
                     ))}
                   </select>
                   <input
-                    className="field !w-auto !py-1 text-[11px]"
+                    className="field !w-auto !py-1 text-xs"
                     type="date"
                     aria-label={`Follow-up date for ${contact.name}`}
                     value={contact.follow_up_date ?? ""}
                     onChange={(event) => void changeReferral(contact, { follow_up_date: event.target.value || null })}
                   />
                   {contact.follow_up_date && contact.follow_up_date <= today() && !["submitted", "declined"].includes(contact.referral_status) && (
-                    <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                    <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-xs font-semibold text-amber-200">
                       {contact.follow_up_date < today() ? "Follow-up overdue" : "Follow up today"}
                     </span>
                   )}
@@ -220,10 +220,10 @@ export function NetworkView() {
             </div>
             {draft && (
               <div className="mt-3 rounded-xl border border-slate-700/60 bg-slate-900/40 p-3 text-xs text-slate-300">
-                <p className="text-[11px] text-amber-200">{draft.note}</p>
+                <p className="text-xs text-amber-200">{draft.note}</p>
                 <textarea className="field mt-2 w-full" rows={7} readOnly value={draft.body} />
                 {draft.warnings.map((warning) => (
-                  <p key={warning} className="mt-1 text-[11px] text-amber-200">• {warning}</p>
+                  <p key={warning} className="mt-1 text-xs text-amber-200">• {warning}</p>
                 ))}
                 <button className="secondary-button mt-2 !px-3 !py-2" disabled={draft.status === "sent_by_user"} onClick={() => void markSent(contact, draft)}>
                   {draft.status === "sent_by_user" ? "Marked as sent by you" : "I sent this myself"}

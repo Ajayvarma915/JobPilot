@@ -82,9 +82,9 @@ export function OverviewView({
           <div className="mt-6 flex items-end justify-between gap-4">
             <div>
               <p className="text-3xl font-semibold tracking-tight text-white">{evidence ? `${verifiedPercent}%` : "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-500">confirmed</p>
+              <p className="mt-1 text-xs text-slate-500">confirmed</p>
             </div>
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-emerald-300">
+            <div className="mb-1 flex items-center gap-1.5 text-xs text-emerald-300">
               <CheckCircle2 size={14} />
               {evidence?.pending_count === 0 ? "All confirmed" : `${evidence?.pending_count ?? "—"} left to confirm`}
             </div>
@@ -103,7 +103,7 @@ export function OverviewView({
             {Object.entries(evidence?.counts_by_category ?? {})
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([category, count]) => (
-                <div key={category} className="flex items-center justify-between text-[11px]">
+                <div key={category} className="flex items-center justify-between text-xs">
                   <span className="capitalize text-slate-400">{categoryLabel(category)}</span>
                   <span className="font-semibold tabular-nums text-slate-200">{count}</span>
                 </div>

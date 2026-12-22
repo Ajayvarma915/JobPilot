@@ -40,7 +40,7 @@ function count(value: number | null): string {
 function StateBadge({ state }: { state: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${
         STATE_TONES[state] ?? STATE_TONES.discovered
       }`}
     >
@@ -197,7 +197,7 @@ export function CoverageView() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-700/60 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                <tr className="border-b border-slate-700/60 text-xs uppercase tracking-[0.14em] text-slate-500">
                   <th className="py-2 pr-3 font-semibold">Company</th>
                   <th className="py-2 pr-3 font-semibold">Connector</th>
                   <th className="py-2 pr-3 font-semibold">State</th>
@@ -219,7 +219,7 @@ export function CoverageView() {
                           href={item.careers_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-blue-300 hover:underline"
+                          className="mt-0.5 inline-flex items-center gap-1 text-xs text-blue-300 hover:underline"
                         >
                           Careers <ExternalLink size={10} />
                         </a>
@@ -229,7 +229,7 @@ export function CoverageView() {
                     <td className="py-3 pr-3">
                       <StateBadge state={item.state} />
                       {item.state_detail && (
-                        <div className="mt-1 max-w-52 text-[10px] leading-4 text-slate-500">{item.state_detail}</div>
+                        <div className="mt-1 max-w-52 text-xs leading-4 text-slate-500">{item.state_detail}</div>
                       )}
                     </td>
                     <td className="py-3 pr-3">{item.never_fetched ? "No fetch yet" : formatWhen(item.last_success_at)}</td>
@@ -241,7 +241,7 @@ export function CoverageView() {
                     </td>
                     <td className="py-3 pr-3 text-right tabular-nums">{count(item.jobs_with_description)}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{enrichmentLabel(item)}</td>
-                    <td className="py-3 text-[11px] text-rose-300/90">
+                    <td className="py-3 text-xs text-rose-300/90">
                       {item.last_error ? (
                         <>
                           <div className="max-w-64 break-words">{item.last_error}</div>

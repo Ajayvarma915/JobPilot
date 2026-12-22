@@ -51,7 +51,7 @@ export function AddJobByLink({ onAdded }: { onAdded: () => void }) {
       </button>
       {open && (
         <form onSubmit={submit} className="mt-3 space-y-2">
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             Use this for a job at a company that has no public job list (for example a referral). Paste the link to the job posting; only that page is read.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -61,7 +61,7 @@ export function AddJobByLink({ onAdded }: { onAdded: () => void }) {
               Add job
             </button>
           </div>
-          {error && <p className="text-[11px] text-rose-300">{error}</p>}
+          {error && <p className="text-xs text-rose-300">{error}</p>}
           {imported && (
             <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.04] p-3 text-xs text-slate-300">
               <p>

@@ -28,7 +28,7 @@ const ACTION_TONES: Record<string, string> = {
 
 function ActionBadge({ item }: { item: RecommendationItem }) {
   return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ACTION_TONES[item.action]}`}>
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${ACTION_TONES[item.action]}`}>
       {item.action_label}
     </span>
   );
@@ -53,12 +53,12 @@ function ComparisonTable({ data, onClose }: { data: ComparisonResponse; onClose:
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-xs text-slate-300">
           <thead>
-            <tr className="border-b border-slate-700/60 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+            <tr className="border-b border-slate-700/60 text-xs uppercase tracking-[0.14em] text-slate-500">
               <th className="py-2 pr-3 font-semibold">&nbsp;</th>
               {data.jobs.map((job) => (
                 <th key={job.id} className="py-2 pr-3 font-semibold normal-case tracking-normal text-slate-200">
                   {job.title}
-                  <div className="text-[11px] font-normal text-slate-500">{job.company}</div>
+                  <div className="text-xs font-normal text-slate-500">{job.company}</div>
                 </th>
               ))}
             </tr>
@@ -237,7 +237,7 @@ export function RecommendedView() {
         >
           Compare selected ({selected.length}/4)
         </button>
-        {selected.length < 2 && <span className="text-[11px] text-slate-500">Tick 2 to 4 jobs to compare them.</span>}
+        {selected.length < 2 && <span className="text-xs text-slate-500">Tick 2 to 4 jobs to compare them.</span>}
       </div>
 
       {compareError && <p className="mb-3 text-xs text-rose-300">{compareError}</p>}
@@ -283,7 +283,7 @@ export function RecommendedView() {
                 </div>
                 <div className="flex items-center gap-3">
                   <ActionBadge item={item} />
-                  <div className="text-right text-[11px] text-slate-400">
+                  <div className="text-right text-xs text-slate-400">
                     <div>
                       Opportunity <span className="text-sm font-semibold text-slate-100">{item.opportunity_score}</span>
                     </div>
@@ -302,7 +302,7 @@ export function RecommendedView() {
                   Missing required skills: {item.missing_required_skills.join(", ")}
                 </p>
               )}
-              <p className="mt-2 text-[11px] text-slate-500">{item.signals.join(" · ")}</p>
+              <p className="mt-2 text-xs text-slate-500">{item.signals.join(" · ")}</p>
               <a
                 href={item.url}
                 target="_blank"

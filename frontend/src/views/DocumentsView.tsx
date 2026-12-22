@@ -195,7 +195,7 @@ function CoverLetterSection({ applications }: { applications: TrackedApplication
                   Save file for the application
                 </button>
               </div>
-              <div className="mt-3 space-y-1 text-[11px] text-slate-500">
+              <div className="mt-3 space-y-1 text-xs text-slate-500">
                 {current.report.not_claimed && current.report.not_claimed.length > 0 && (
                   <p className="text-amber-200">Not claimed (no verified evidence): {current.report.not_claimed.join(", ")}</p>
                 )}
@@ -301,11 +301,11 @@ function AnswerSection({ applications }: { applications: TrackedApplication[] })
               <li key={answer.id} className="rounded-xl border border-slate-800/80 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-slate-100">{answer.question}</p>
-                  <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_TONES[answer.status]}`}>
+                  <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS_TONES[answer.status]}`}>
                     {answer.status.replace("_", " ")}
                   </span>
                 </div>
-                {answer.message && <p className="mt-1 text-[11px] text-amber-200">{answer.message}</p>}
+                {answer.message && <p className="mt-1 text-xs text-amber-200">{answer.message}</p>}
                 <textarea
                   value={value}
                   onChange={(event) => setEdits((current) => ({ ...current, [answer.id]: event.target.value }))}
@@ -340,7 +340,7 @@ function AnswerSection({ applications }: { applications: TrackedApplication[] })
                     <Trash2 size={13} />
                   </button>
                 </div>
-                {value !== answer.answer && <p className="mt-1 text-[11px] text-slate-500">Save your edit before approving.</p>}
+                {value !== answer.answer && <p className="mt-1 text-xs text-slate-500">Save your edit before approving.</p>}
               </li>
             );
           })}

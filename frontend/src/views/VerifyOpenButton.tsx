@@ -48,13 +48,13 @@ export function VerifyOpenButton({ jobId, lastSeenAt }: { jobId: number; lastSee
         {busy ? "Checking..." : "Check if still open"}
       </button>
       {result && (
-        <p className={`max-w-64 text-[11px] leading-4 ${TONES[result.status]}`}>
+        <p className={`max-w-64 text-xs leading-4 ${TONES[result.status]}`}>
           <span className="font-semibold">{LABELS[result.status]}.</span> {result.reason}
         </p>
       )}
-      {error && <p className="text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="text-xs text-rose-300">{error}</p>}
       {!result && !error && lastSeenAt && (
-        <p className="text-[10px] text-slate-500">Last seen listed: {new Date(lastSeenAt).toLocaleDateString()}</p>
+        <p className="text-xs text-slate-500">Last seen listed: {new Date(lastSeenAt).toLocaleDateString()}</p>
       )}
     </div>
   );

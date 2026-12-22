@@ -24,7 +24,7 @@ function CoverageChip({
 
   return (
     <div className={`rounded-xl border p-3 ${tones[tone]}`}>
-      <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">
+      <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
         {label}
       </p>
       <p className="mt-2 text-[12px] font-medium">
@@ -100,13 +100,13 @@ export function ResumeView({
               <h3 className="text-sm font-semibold text-slate-100">
                 Job requirements
               </h3>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Submit the job description to the local API.
               </p>
             </div>
           </div>
 
-          <label className="mb-2 block text-[11px] font-medium text-slate-300">
+          <label className="mb-2 block text-xs font-medium text-slate-300">
             Job title
           </label>
           <input
@@ -118,7 +118,7 @@ export function ResumeView({
             required
           />
 
-          <label className="mb-2 block text-[11px] font-medium text-slate-300">
+          <label className="mb-2 block text-xs font-medium text-slate-300">
             Job description
           </label>
           <textarea
@@ -131,7 +131,7 @@ export function ResumeView({
             required
           />
 
-          <label className="mb-2 block text-[11px] font-medium text-slate-300">
+          <label className="mb-2 block text-xs font-medium text-slate-300">
             Required skills
           </label>
           <input
@@ -140,11 +140,11 @@ export function ResumeView({
             onChange={(event) => setRequiredSkills(event.target.value)}
             placeholder="JavaScript, React.js"
           />
-          <p className="-mt-2 mb-4 text-[10px] text-slate-500">
+          <p className="-mt-2 mb-4 text-xs text-slate-500">
             Comma-separated skills explicitly required by the employer.
           </p>
 
-          <label className="mb-2 block text-[11px] font-medium text-slate-300">
+          <label className="mb-2 block text-xs font-medium text-slate-300">
             Preferred skills
           </label>
           <input
@@ -155,7 +155,7 @@ export function ResumeView({
           />
 
           {selectionError && (
-            <div className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[11px] leading-5 text-rose-200">
+            <div className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs leading-5 text-rose-200">
               {selectionError}
             </div>
           )}
@@ -188,14 +188,14 @@ export function ResumeView({
                   <h3 className="text-sm font-semibold text-slate-100">
                     Requirement coverage
                   </h3>
-                  <p className="mt-1 text-[10px] text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500">
                     Based on the skills you supplied
                   </p>
                 </div>
               </div>
 
               {selection && (
-                <span className="rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-2.5 py-1 text-[10px] text-emerald-300">
+                <span className="rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-2.5 py-1 text-xs text-emerald-300">
                   Analyzed
                 </span>
               )}
@@ -220,7 +220,7 @@ export function ResumeView({
                     tone="rose"
                   />
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
                   <ShieldCheck size={14} className="text-emerald-300" />
                   Only user-verified evidence is eligible for resume generation.
                 </div>
@@ -236,7 +236,7 @@ export function ResumeView({
                   return (
                     <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-4 text-xs text-slate-300">
                       <p className="font-semibold text-amber-200">Your decision: skills this job asks for that are not verified in your resume</p>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         Nothing here is added unless you tick it. Tick a skill only if you really have it and could talk about it in an interview.
                         It is added to this resume only; your master resume is not changed.
                       </p>
@@ -292,11 +292,11 @@ export function ResumeView({
                 <h3 className="text-sm font-semibold text-slate-100">
                   Selected evidence
                 </h3>
-                <p className="mt-1 text-[10px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   Projects, skills, and experience relevant to this role.
                 </p>
               </div>
-              <span className="rounded-full border border-slate-700/70 bg-slate-800/50 px-2.5 py-1 text-[10px] text-slate-300">
+              <span className="rounded-full border border-slate-700/70 bg-slate-800/50 px-2.5 py-1 text-xs text-slate-300">
                 {selection?.selected_evidence.length ?? 0} records
               </span>
             </div>
@@ -325,26 +325,26 @@ export function ResumeView({
                         <p className="text-[12px] font-semibold text-slate-100">
                           {item.title}
                         </p>
-                        <p className="mt-1 text-[10px] capitalize text-slate-500">
+                        <p className="mt-1 text-xs capitalize text-slate-500">
                           {categoryLabel(item.category)}
                           {item.source?.section
                             ? ` · ${categoryLabel(item.source.section)}`
                             : ""}
                         </p>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-emerald-300">
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs text-emerald-300">
                         <CheckCircle2 size={12} />
                         Verified
                       </span>
                     </div>
 
-                    <p className="mt-2 text-[11px] leading-5 text-slate-400">
+                    <p className="mt-2 text-xs leading-5 text-slate-400">
                       {compactText(item.statement).slice(0, 240)}
                       {item.statement.length > 240 ? "…" : ""}
                     </p>
 
                     {item.reason.length > 0 && (
-                      <p className="mt-2 text-[10px] text-blue-300/80">
+                      <p className="mt-2 text-xs text-blue-300/80">
                         {item.reason.join(" · ")}
                       </p>
                     )}
@@ -354,7 +354,7 @@ export function ResumeView({
             )}
 
             {generationError && (
-              <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[11px] leading-5 text-rose-200">
+              <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs leading-5 text-rose-200">
                 {generationError}
               </div>
             )}
@@ -367,7 +367,7 @@ export function ResumeView({
                     <p className="text-[12px] font-semibold text-emerald-100">
                       Resume generated successfully
                     </p>
-                    <p className="mt-1 break-words text-[10px] leading-5 text-slate-400">
+                    <p className="mt-1 break-words text-xs leading-5 text-slate-400">
                       {generated.resume_filename}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -396,8 +396,8 @@ export function ResumeView({
                 {generated.report?.tailored_for_job && generated.report.tailored_for_job.changes.length > 0 && (
                   <div className="mt-4 border-t border-emerald-300/10 pt-4">
                     <p className="text-[12px] font-semibold text-slate-100">What was tailored for this job</p>
-                    <p className="mt-1 text-[10px] text-slate-500">Compared with your master resume. Your wording is never rewritten.</p>
-                    <ul className="mt-2 space-y-1 text-[11px] text-slate-300">
+                    <p className="mt-1 text-xs text-slate-500">Compared with your master resume. Your wording is never rewritten.</p>
+                    <ul className="mt-2 space-y-1 text-xs text-slate-300">
                       {generated.report.tailored_for_job.changes.map((line) => (
                         <li key={line}>• {line}</li>
                       ))}
@@ -412,11 +412,11 @@ export function ResumeView({
                         <p className="text-[12px] font-semibold text-slate-100">
                           Resume quality review
                         </p>
-                        <p className="mt-1 text-[10px] text-slate-400">
+                        <p className="mt-1 text-xs text-slate-400">
                           {generated.evaluation.readiness_label}
                         </p>
                       </div>
-                      <span className={`rounded-full border px-2.5 py-1 text-[10px] ${
+                      <span className={`rounded-full border px-2.5 py-1 text-xs ${
                         generated.evaluation.readiness_passes_local_checks
                           ? "border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-200"
                           : "border-amber-400/20 bg-amber-400/[0.06] text-amber-200"
@@ -432,15 +432,15 @@ export function ResumeView({
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <p className="text-[12px] font-semibold text-slate-100">
                             Overall score for this job: {generated.evaluation.overall.score}/100
-                            <span className="ml-2 text-[10px] font-normal text-slate-400">target {generated.evaluation.overall.target}+</span>
+                            <span className="ml-2 text-xs font-normal text-slate-400">target {generated.evaluation.overall.target}+</span>
                           </p>
-                          <span className={`rounded-full border px-2.5 py-1 text-[10px] ${generated.evaluation.overall.meets_target ? "border-emerald-400/30 text-emerald-200" : "border-amber-400/30 text-amber-200"}`}>
+                          <span className={`rounded-full border px-2.5 py-1 text-xs ${generated.evaluation.overall.meets_target ? "border-emerald-400/30 text-emerald-200" : "border-amber-400/30 text-amber-200"}`}>
                             {generated.evaluation.overall.label}
                           </span>
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500">{generated.evaluation.overall.weights}. It checks your resume against this job; it is not an employer's score.</p>
+                        <p className="mt-1 text-xs text-slate-500">{generated.evaluation.overall.weights}. It checks your resume against this job; it is not an employer's score.</p>
                         {!generated.evaluation.overall.meets_target && generated.evaluation.overall.to_reach_target.length > 0 && (
-                          <ul className="mt-2 space-y-1 text-[11px] text-amber-100/90">
+                          <ul className="mt-2 space-y-1 text-xs text-amber-100/90">
                             {generated.evaluation.overall.to_reach_target.map((line) => (
                               <li key={line}>• {line}</li>
                             ))}
@@ -477,10 +477,10 @@ export function ResumeView({
                           : []),
                       ].map((item) => (
                         <div key={item.label} className="rounded-xl border border-slate-700/60 bg-slate-950/40 p-3">
-                          <p className="text-[10px] text-slate-400">{item.label}</p>
+                          <p className="text-xs text-slate-400">{item.label}</p>
                           <div className="mt-1 flex items-baseline gap-1">
                             <span className="text-xl font-semibold text-slate-100">{item.score}</span>
-                            <span className="text-[10px] text-slate-500">/100</span>
+                            <span className="text-xs text-slate-500">/100</span>
                           </div>
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
                             <div
@@ -488,26 +488,26 @@ export function ResumeView({
                               style={{ width: `${Math.max(0, Math.min(100, item.score))}%` }}
                             />
                           </div>
-                          <p className="mt-2 text-[10px] leading-4 text-slate-400">{item.detail}</p>
+                          <p className="mt-2 text-xs leading-4 text-slate-400">{item.detail}</p>
                         </div>
                       ))}
                     </div>
 
-                    <p className="mt-3 text-[10px] leading-4 text-slate-500">
+                    <p className="mt-3 text-xs leading-4 text-slate-500">
                       {generated.evaluation.global_disclaimer}
                     </p>
 
                     {(generated.evaluation.job_relevance.required_skill_coverage.missing.length > 0 ||
                       generated.evaluation.job_relevance.required_skill_coverage.awaiting_review.length > 0) && (
                       <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/[0.05] p-3">
-                        <p className="text-[11px] font-semibold text-amber-100">Required-skill gaps</p>
+                        <p className="text-xs font-semibold text-amber-100">Required-skill gaps</p>
                         {generated.evaluation.job_relevance.required_skill_coverage.missing.length > 0 && (
-                          <p className="mt-1 text-[10px] leading-4 text-slate-300">
+                          <p className="mt-1 text-xs leading-4 text-slate-300">
                             No matching verified evidence: {generated.evaluation.job_relevance.required_skill_coverage.missing.join(", ")}
                           </p>
                         )}
                         {generated.evaluation.job_relevance.required_skill_coverage.awaiting_review.length > 0 && (
-                          <p className="mt-1 text-[10px] leading-4 text-slate-300">
+                          <p className="mt-1 text-xs leading-4 text-slate-300">
                             Awaiting your evidence review: {generated.evaluation.job_relevance.required_skill_coverage.awaiting_review.join(", ")}
                           </p>
                         )}
@@ -516,10 +516,10 @@ export function ResumeView({
 
                     {generated.evaluation.recommendations.length > 0 && (
                       <div className="mt-3">
-                        <p className="text-[11px] font-semibold text-slate-200">Recommended review</p>
+                        <p className="text-xs font-semibold text-slate-200">Recommended review</p>
                         <ul className="mt-1 space-y-1">
                           {generated.evaluation.recommendations.map((recommendation, index) => (
-                            <li key={`${index}-${recommendation}`} className="flex gap-2 text-[10px] leading-4 text-slate-400">
+                            <li key={`${index}-${recommendation}`} className="flex gap-2 text-xs leading-4 text-slate-400">
                               <span className="text-blue-300">•</span>
                               <span>{recommendation}</span>
                             </li>
@@ -550,7 +550,7 @@ export function ResumeView({
               {!generationLoading && <ArrowRight size={15} />}
             </button>
 
-            <p className="mt-3 text-center text-[10px] leading-4 text-slate-500">
+            <p className="mt-3 text-center text-xs leading-4 text-slate-500">
               The API revalidates evidence before creating the Word document.
             </p>
           </div>

@@ -51,7 +51,36 @@ def test_page_files_and_api_share_one_address() -> None:
         api_main.FRONTEND_DIST = original
 
 
-TESTS = [("The API serves the built page at one address", test_page_files_and_api_share_one_address)]
+def test_the_page_loads_fast_compressed_and_kept_by_the_browser() -> None:
+    """Lighthouse found the page uncompressed and re-downloaded on every visit (performance 47); keep it fixed."""
+    from fastapi import FastAPI
+
+    Base.metadata.create_all(bind=engine)
+    dist = Path(_TEMP_DIR.name) / "dist2"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>JobPilot page</title>", encoding="utf-8")
+    (dist / "assets" / "index-abc123.js").write_text("console.log('x');" * 200, encoding="utf-8")
+    original = api_main.FRONTEND_DIST
+    api_main.FRONTEND_DIST = dist
+    try:
+        client = TestClient(api_main.app)
+        page = client.get("/", headers={"Accept": "text/html"})
+        check(page.headers.get("cache-control") == "no-cache", f"the page itself is always rechecked: {page.headers.get('cache-control')}")
+        big = client.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+        check(big.headers.get("content-encoding") == "gzip", "larger answers are compressed")
+        mini = FastAPI()
+        mini.mount("/assets", api_main._LongCachedFiles(directory=dist / "assets"))
+        asset = TestClient(mini).get("/assets/index-abc123.js")
+        check(asset.status_code == 200 and "immutable" in asset.headers.get("cache-control", ""), "fingerprinted files are kept by the browser")
+        check(TestClient(mini).get("/assets/missing.js").headers.get("cache-control", "") == "", "a missing file is never cached")
+    finally:
+        api_main.FRONTEND_DIST = original
+
+
+TESTS = [
+    ("The API serves the built page at one address", test_page_files_and_api_share_one_address),
+    ("The page loads compressed and is kept by the browser", test_the_page_loads_fast_compressed_and_kept_by_the_browser),
+]
 
 
 def main() -> int:

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Activity, Bell, ChevronRight, Command, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 import { Brand, StatusPill } from "./components";
@@ -6,16 +6,19 @@ import { API_BASE } from "./config";
 import { apiRequest, errorText, formatNumber, makeResumeRequest } from "./lib";
 import { NAV_ITEMS } from "./nav";
 import { type ApiStatus, type ApplicationListResponse, type ApplicationStats, type ApplicationStatus, type ApplicationUpdatePayload, type CompanyCoverage, type DashboardStats, type EvidenceSelection, type EvidenceSummary, type FilterOption, type GeneratedResume, type Job, type JobFilters, type JobListResponse, type JobSuggestionResponse, type JobTitleSuggestion, type LocationDirectoryResponse, type LocationOption, type ReviewScope, type Screen, type TrackedApplication } from "./types";
-import { ApplicationsView } from "./views/ApplicationsView";
-import { CoverageView } from "./views/CoverageView";
-import { RecommendedView } from "./views/RecommendedView";
-import { DocumentsView } from "./views/DocumentsView";
-import { InsightsView } from "./views/InsightsView";
-import { NetworkView } from "./views/NetworkView";
-import { EmailIntelligenceView, type ApplicationEmailEvent, type EmailConnectionStatus, type EmailEventListResponse, type EmailReviewFilter, type EmailSyncResult } from "./views/EmailIntelligenceView";
-import { JobsView } from "./views/JobsView";
+import { type ApplicationEmailEvent, type EmailConnectionStatus, type EmailEventListResponse, type EmailReviewFilter, type EmailSyncResult } from "./views/EmailIntelligenceView";
 import { OverviewView } from "./views/OverviewView";
-import { ResumeView } from "./views/ResumeView";
+
+// Each screen is fetched the first time it is opened, so the first page load stays small and quick.
+const ApplicationsView = lazy(() => import("./views/ApplicationsView").then((module) => ({ default: module.ApplicationsView })));
+const CoverageView = lazy(() => import("./views/CoverageView").then((module) => ({ default: module.CoverageView })));
+const RecommendedView = lazy(() => import("./views/RecommendedView").then((module) => ({ default: module.RecommendedView })));
+const DocumentsView = lazy(() => import("./views/DocumentsView").then((module) => ({ default: module.DocumentsView })));
+const InsightsView = lazy(() => import("./views/InsightsView").then((module) => ({ default: module.InsightsView })));
+const NetworkView = lazy(() => import("./views/NetworkView").then((module) => ({ default: module.NetworkView })));
+const JobsView = lazy(() => import("./views/JobsView").then((module) => ({ default: module.JobsView })));
+const ResumeView = lazy(() => import("./views/ResumeView").then((module) => ({ default: module.ResumeView })));
+const EmailIntelligenceView = lazy(() => import("./views/EmailIntelligenceView").then((module) => ({ default: module.EmailIntelligenceView })));
 
 const SCREEN_IDS = NAV_ITEMS.map((item) => item.id as string);
 
@@ -772,7 +775,7 @@ function App() {
           </div>
 
           <div className="mt-10 px-3">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">
               Workspace
             </p>
           </div>
@@ -805,7 +808,7 @@ function App() {
                       {item.label}
                     </span>
                     <span
-                      className={`mt-0.5 block text-[10px] ${
+                      className={`mt-0.5 block text-xs ${
                         active ? "text-blue-200/60" : "text-slate-600"
                       }`}
                     >
@@ -823,7 +826,7 @@ function App() {
               type="button"
               aria-expanded={moreOpen || moreIsActive}
               onClick={() => setMoreOpen((open) => !open)}
-              className="mt-3 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left !text-[9px] !font-bold uppercase !tracking-[0.2em] text-slate-500 hover:text-slate-300"
+              className="mt-3 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left !text-xs !font-bold uppercase !tracking-[0.2em] text-slate-500 hover:text-slate-300"
             >
               More tools
               <ChevronRight size={13} className={moreOpen || moreIsActive ? "rotate-90 transition" : "transition"} />
@@ -857,7 +860,7 @@ function App() {
                       {item.label}
                     </span>
                     <span
-                      className={`mt-0.5 block text-[10px] ${
+                      className={`mt-0.5 block text-xs ${
                         active ? "text-blue-200/60" : "text-slate-600"
                       }`}
                     >
@@ -875,7 +878,7 @@ function App() {
           </nav>
 
           <div className="mt-9 px-3">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">
               System
             </p>
           </div>
@@ -886,15 +889,15 @@ function App() {
                 <Activity size={15} />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-200">
+                <p className="text-xs font-semibold text-slate-200">
                   Local engine
                 </p>
-                <p className="mt-0.5 text-[9px] text-slate-500">Python API</p>
+                <p className="mt-0.5 text-xs text-slate-500">Python API</p>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-slate-700/40 pt-3">
-              <span className="text-[10px] text-slate-500">Connection</span>
-              <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-300">
+              <span className="text-xs text-slate-500">Connection</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     apiStatus === "connected"
@@ -920,20 +923,20 @@ function App() {
             <p className="text-[12px] font-semibold text-slate-100">
               Evidence-first AI
             </p>
-            <p className="mt-1.5 text-[10px] leading-4 text-slate-500">
+            <p className="mt-1.5 text-xs leading-4 text-slate-500">
               Build resumes from reviewed evidence, not invented credentials.
             </p>
           </div>
 
           <div className="mt-5 flex items-center gap-3 border-t border-slate-800/80 px-2 pt-5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl border border-slate-700 bg-slate-800 text-[11px] font-bold text-slate-200">
+            <div className="grid h-9 w-9 place-items-center rounded-xl border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200">
               JP
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium text-slate-200">
+              <p className="text-xs font-medium text-slate-200">
                 Local workspace
               </p>
-              <p className="mt-0.5 text-[9px] text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500">
                 Personal job pipeline
               </p>
             </div>
@@ -956,7 +959,7 @@ function App() {
                   <p className="truncate text-[13px] font-semibold text-slate-100">
                     {currentNavItem?.label ?? "Start here"}
                   </p>
-                  <p className="mt-1 hidden text-[10px] text-slate-500 sm:block">
+                  <p className="mt-1 hidden text-xs text-slate-500 sm:block">
                     {currentNavItem?.description ?? "Your job search, step by step"}
                   </p>
                 </div>
@@ -981,7 +984,7 @@ function App() {
                   className="icon-button relative"
                   onClick={openResumeStudio}
                   title="Open Resume Studio"
-                  aria-label="Open Resume Studio"
+                  aria-label={evidence?.pending_count ? `${evidence.pending_count} statements to confirm: open Resume Studio` : "Open Resume Studio"}
                 >
                   <Bell size={15} />
                   {evidence?.pending_count ? (
@@ -1048,10 +1051,10 @@ function App() {
                     <p className="text-[12px] font-semibold text-rose-200">
                       The JobPilot API could not be reached
                     </p>
-                    <p className="mt-1 text-[11px] leading-5 text-rose-200/70">
+                    <p className="mt-1 text-xs leading-5 text-rose-200/70">
                       {apiError}
                     </p>
-                    <p className="mt-1 text-[10px] text-slate-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       Confirm that Uvicorn is running on {API_BASE}.
                     </p>
                   </div>
@@ -1075,6 +1078,7 @@ function App() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
               >
+                <Suspense fallback={<div className="panel min-h-72 rounded-2xl" role="status" aria-label="Loading this screen" />}>
                 {screen === "overview" && (
                   <OverviewView
                     jobs={previewJobs}
@@ -1216,10 +1220,11 @@ function App() {
                     onSelectApplication={handleEmailApplicationSelect}
                   />
                 )}
+                </Suspense>
               </motion.div>
             </AnimatePresence>
 
-            <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-slate-800/60 py-5 text-[10px] text-slate-600 sm:flex-row sm:items-center">
+            <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-slate-800/60 py-5 text-xs text-slate-600 sm:flex-row sm:items-center">
               <span>JobPilot · Personal career intelligence workspace</span>
               <span className="inline-flex items-center gap-1.5">
                 <span

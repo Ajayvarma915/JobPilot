@@ -139,7 +139,7 @@ export function InsightsView() {
               <h3 className="text-sm font-semibold text-slate-100">By company</h3>
               <table className="mt-3 w-full border-collapse text-left text-xs text-slate-300">
                 <thead>
-                  <tr className="border-b border-slate-700/60 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                  <tr className="border-b border-slate-700/60 text-xs uppercase tracking-[0.14em] text-slate-500">
                     <th className="py-2 pr-3 font-semibold">Company</th>
                     <th className="py-2 pr-3 text-right font-semibold">Applied</th>
                     <th className="py-2 pr-3 text-right font-semibold">Responses</th>

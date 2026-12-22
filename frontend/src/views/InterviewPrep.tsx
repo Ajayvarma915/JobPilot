@@ -40,22 +40,22 @@ export function InterviewPrep({ applicationId }: { applicationId: number }) {
   return (
     <div className="mt-3 border-t border-slate-800/70 pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="secondary-button !px-3 !py-1.5 text-[11px]" onClick={prep && open ? () => setOpen(false) : prep ? () => setOpen(true) : build} disabled={busy}>
+        <button className="secondary-button !px-3 !py-1.5 text-xs" onClick={prep && open ? () => setOpen(false) : prep ? () => setOpen(true) : build} disabled={busy}>
           <ListChecks size={13} />
           {busy ? "Building..." : prep ? (open ? "Hide interview prep" : "Show interview prep") : "Prepare for interviews"}
         </button>
-        {prep && open && <span className="text-[11px] text-slate-500">{progressText(prep.categories)}</span>}
+        {prep && open && <span className="text-xs text-slate-500">{progressText(prep.categories)}</span>}
       </div>
-      {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
       {prep && open && (
         <div className="mt-3 space-y-3">
           {Object.entries(prep.categories).map(([category, items]) => (
             <div key={category}>
-              <p className="text-[11px] font-semibold capitalize text-slate-300">{category.replaceAll("_", " ")}</p>
+              <p className="text-xs font-semibold capitalize text-slate-300">{category.replaceAll("_", " ")}</p>
               <ul className="mt-1 space-y-1">
                 {items.map((item) => (
                   <li key={item.id}>
-                    <label className="flex items-start gap-2 text-[11px] text-slate-400">
+                    <label className="flex items-start gap-2 text-xs text-slate-400">
                       <input type="checkbox" className="mt-0.5" checked={item.done} onChange={(event) => void toggle(item.id, event.target.checked)} />
                       <span className={item.done ? "line-through opacity-60" : ""}>{item.text}</span>
                     </label>

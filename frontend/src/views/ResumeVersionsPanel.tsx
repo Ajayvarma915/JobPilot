@@ -172,7 +172,7 @@ export function ResumeVersionsPanel({ refreshKey }: { refreshKey: string | null 
                   {version.job_title}
                   {version.company_name && <span className="text-slate-400"> · {version.company_name}</span>}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   {new Date(version.created_at).toLocaleString()} · {version.evidence_count} verified items ·{" "}
                   {version.readiness_label ?? "no readiness label"}
                 </p>

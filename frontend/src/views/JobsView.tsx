@@ -116,20 +116,20 @@ export function JobsView({
           </button>
         ))}
         {reviewScope === "main" && (
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             Jobs in India that fit your experience, best match first. Press Track on one you like, then Tailor resume.
           </p>
         )}
         {reviewScope === "dismissed" && (
-          <p className="text-[11px] text-slate-400">Jobs you dismissed. Press Restore to bring one back.</p>
+          <p className="text-xs text-slate-400">Jobs you dismissed. Press Restore to bring one back.</p>
         )}
         {reviewScope === "remote" && (
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             Remote-only roles that are not limited to another country. Check each posting for the countries it can be worked from. The location filter does not apply here.
           </p>
         )}
         {reviewScope === "review" && (
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             These roles fit your location and role rules, but something is unclear (often the years of experience). Accept the ones that look right.
           </p>
         )}
@@ -164,7 +164,7 @@ export function JobsView({
                   className="absolute left-0 right-0 top-[calc(100%+7px)] max-h-72 overflow-y-auto rounded-xl border border-slate-700 bg-[#0d1423] p-2 shadow-2xl"
                 >
                   <div className="flex items-center justify-between px-2 py-1.5">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                       Suggested job titles
                     </p>
                     {suggestionsLoading && (
@@ -173,7 +173,7 @@ export function JobsView({
                   </div>
 
                   {!suggestionsLoading && suggestions.length === 0 ? (
-                    <p className="px-2 py-3 text-[11px] leading-5 text-slate-400">
+                    <p className="px-2 py-3 text-xs leading-5 text-slate-400">
                       No title suggestions. Press Search jobs to search the
                       descriptions and keywords too.
                     </p>
@@ -190,14 +190,14 @@ export function JobsView({
                           <BriefcaseBusiness size={13} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-medium text-slate-100">
+                          <p className="text-xs font-medium text-slate-100">
                             {suggestion.title}
                           </p>
-                          <p className="mt-1 truncate text-[10px] text-slate-500">
+                          <p className="mt-1 truncate text-xs text-slate-500">
                             {suggestion.companies.join(", ")}
                           </p>
                         </div>
-                        <span className="shrink-0 pt-1 text-[9px] text-slate-500">
+                        <span className="shrink-0 pt-1 text-xs text-slate-500">
                           {suggestion.count} listing
                           {suggestion.count === 1 ? "" : "s"}
                         </span>
@@ -287,7 +287,7 @@ export function JobsView({
             <option value="all">All job functions</option>
           </select>
 
-          <label className="flex items-center gap-2 rounded-xl border border-slate-700/60 px-3 py-2 text-[11px] text-slate-300">
+          <label className="flex items-center gap-2 rounded-xl border border-slate-700/60 px-3 py-2 text-xs text-slate-300">
             <input
               type="checkbox"
               checked={filterDraft.new_only}
@@ -302,7 +302,7 @@ export function JobsView({
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
           <span>
             {companyOptions.length} companies tracked, {companyOptions.filter((option) => !option.meta?.startsWith("0 ")).length} with jobs
           </span>
@@ -323,7 +323,7 @@ export function JobsView({
             jobs found
           </span>
         </div>
-        <span className="text-[10px] text-slate-500">
+        <span className="text-xs text-slate-500">
           Page {page + 1} · 10 jobs per page
         </span>
       </div>
@@ -359,7 +359,7 @@ export function JobsView({
           />
           {reviewScope === "main" && /to review/.test(companyNotes[filterDraft.company] ?? "") && (
             <div className="flex flex-col items-center gap-2 pb-7 text-center">
-              <p className="max-w-md text-[11px] leading-5 text-slate-400">
+              <p className="max-w-md text-xs leading-5 text-slate-400">
                 Those jobs fit your role and place, but the posting does not say how many years of experience it wants, so they wait for your decision.
               </p>
               <button className="primary-button" onClick={() => onReviewScope("review")}>
@@ -388,7 +388,7 @@ export function JobsView({
                     <h3 className="text-sm font-semibold leading-5 text-slate-100">
                       {job.title}
                     </h3>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-xs text-slate-400">
                       {job.company?.name || "Unknown company"}
                     </p>
 
@@ -396,26 +396,26 @@ export function JobsView({
                       <MatchBadge match={job.match} />
                       <CompensationBadge compensation={job.compensation} />
                       {job.is_new && (
-                        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-xs font-semibold text-emerald-200">
                           New
                         </span>
                       )}
                       {job.review?.status === "pending" && (
-                        <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                        <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-xs font-semibold text-amber-200">
                           Needs your review
                         </span>
                       )}
                     </div>
 
                     {job.review && job.review.status !== "accepted" && job.review.reasons.length > 0 && (
-                      <ul className="mt-2 space-y-0.5 text-[11px] text-amber-200/90">
+                      <ul className="mt-2 space-y-0.5 text-xs text-amber-200/90">
                         {job.review.reasons.map((reason) => (
                           <li key={reason}>• {reason}</li>
                         ))}
                       </ul>
                     )}
 
-                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-[10px] text-slate-500">
+                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs text-slate-500">
                       {job.location && (
                         <span
                           className="inline-flex items-center gap-1"
@@ -441,7 +441,7 @@ export function JobsView({
                       </span>
                     </div>
 
-                    <p className="mt-3 max-w-3xl text-[11px] leading-5 text-slate-400">
+                    <p className="mt-3 max-w-3xl text-xs leading-5 text-slate-400">
                       {compactText(job.description).slice(0, 270)}
                       {compactText(job.description).length > 270 ? "…" : ""}
                     </p>
@@ -504,13 +504,13 @@ export function JobsView({
               </div>
 
               {isTracked(job.id) && (
-                <p className="mt-3 text-[11px] leading-5 text-emerald-200/80">
+                <p className="mt-3 text-xs leading-5 text-emerald-200/80">
                   Tracked. Next: press Tailor resume, then apply on the company's page. Gmail marks it Applied when the confirmation email arrives.
                 </p>
               )}
 
               <details className="group mt-4 rounded-xl border border-slate-700/45 bg-slate-950/20 px-3.5 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11px] font-semibold text-slate-300">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-slate-300">
                   <span className="inline-flex items-center gap-2">
                     <Target size={13} className="text-blue-300" />
                     Why this match score?

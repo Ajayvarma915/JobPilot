@@ -64,7 +64,7 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
   if (!data) return error ? <p className="text-xs text-rose-300">{error}</p> : null;
   if (data.pending_count === 0) {
     return (
-      <p className="flex items-center gap-2 text-[11px] text-emerald-300">
+      <p className="flex items-center gap-2 text-xs text-emerald-300">
         <ShieldCheck size={14} /> All {data.verified_count} statements from your resume are confirmed and can be used in tailored resumes.
       </p>
     );
@@ -80,7 +80,7 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
       <h3 className="text-sm font-semibold text-amber-200">
         {data.pending_count} statement(s) from your resume need your confirmation ({data.verified_count} already confirmed)
       </h3>
-      <p className="mt-1 text-[11px] text-slate-400">
+      <p className="mt-1 text-xs text-slate-400">
         Tailored resumes only use statements you confirm. Read each one; tick it only if it is accurate and you can talk about it in an interview.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -98,11 +98,11 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
       <div className="mt-4 space-y-4">
         {Object.entries(byCategory).map(([category, items]) => (
           <div key={category}>
-            <p className="text-[11px] font-semibold capitalize text-slate-300">{category} ({items.length})</p>
+            <p className="text-xs font-semibold capitalize text-slate-300">{category} ({items.length})</p>
             <ul className="mt-1.5 space-y-1.5">
               {items.map((item) => (
                 <li key={item.evidence_id}>
-                  <label className="flex items-start gap-2 text-[11px] text-slate-400">
+                  <label className="flex items-start gap-2 text-xs text-slate-400">
                     <input type="checkbox" className="mt-0.5" checked={selected.includes(item.evidence_id)} onChange={() => toggle(item.evidence_id)} />
                     <span>
                       <span className="font-medium text-slate-200">{item.title}</span>
@@ -117,7 +117,7 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
           </div>
         ))}
       </div>
-      {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
     </section>
   );
 }

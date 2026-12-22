@@ -150,9 +150,17 @@ export function WorkflowGuide({ onNavigate }: { onNavigate: (screen: Screen) => 
 
   if (!facts) {
     return (
-      <section className="panel rounded-2xl p-5" aria-label="Your next step">
-        <p className="text-xs text-slate-400">Checking what needs your attention...</p>
-      </section>
+      <div className="space-y-5" aria-busy="true">
+        <section className="panel min-h-[11rem] rounded-2xl p-5 sm:p-6" aria-label="Your next step">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Your next step</p>
+          <h2 className="mt-2 text-lg font-semibold tracking-tight text-white sm:text-xl">Checking what needs your attention...</h2>
+        </section>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="panel min-h-[12rem] rounded-2xl" />
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -200,7 +208,7 @@ export function WorkflowGuide({ onNavigate }: { onNavigate: (screen: Screen) => 
   return (
     <div className="space-y-5">
       <section className="panel rounded-2xl border border-blue-300/25 p-5 sm:p-6" aria-label="Your next step">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-300">Your next step</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Your next step</p>
         <h2 className="mt-2 text-lg font-semibold tracking-tight text-white sm:text-xl">{next.title}</h2>
         <p className="mt-1.5 max-w-3xl text-[13px] leading-6 text-slate-400">{next.detail}</p>
         <button className="primary-button mt-4" onClick={() => onNavigate(next.screen)}>
@@ -209,12 +217,12 @@ export function WorkflowGuide({ onNavigate }: { onNavigate: (screen: Screen) => 
         </button>
         {later.length > 1 && (
           <div className="mt-5 border-t border-slate-700/50 pt-4">
-            <p className="text-[11px] font-medium text-slate-400">Also waiting</p>
+            <p className="text-xs font-medium text-slate-400">Also waiting</p>
             <ul className="mt-2 space-y-2">
               {later.slice(0, -1).slice(0, 3).map((task) => (
                 <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-300">
                   <span>{task.title}</span>
-                  <button className="secondary-button !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate(task.screen)}>
+                  <button className="secondary-button !px-3 !py-1.5 text-xs" onClick={() => onNavigate(task.screen)}>
                     {task.button}
                   </button>
                 </li>
@@ -232,16 +240,16 @@ export function WorkflowGuide({ onNavigate }: { onNavigate: (screen: Screen) => 
             return (
               <li key={step.number} className="panel flex flex-col rounded-2xl p-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-400/15 text-[11px] font-bold text-blue-200">{step.number}</span>
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-400/15 text-xs font-bold text-blue-200">{step.number}</span>
                   <Icon size={15} className="text-slate-400" />
                   <h4 className="text-[13px] font-semibold text-slate-100">{step.title}</h4>
                 </div>
-                <p className="mt-2 flex-1 text-[11px] leading-5 text-slate-400">{step.text}</p>
-                <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
+                <p className="mt-2 flex-1 text-xs leading-5 text-slate-400">{step.text}</p>
+                <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-200">
                   <CheckCircle2 size={12} className="text-emerald-300" />
                   {step.live || "Ready"}
                 </p>
-                <button className="secondary-button mt-3 !px-3 !py-2 text-[11px]" onClick={() => onNavigate(step.screen)}>
+                <button className="secondary-button mt-3 !px-3 !py-2 text-xs" onClick={() => onNavigate(step.screen)}>
                   {step.button}
                 </button>
               </li>

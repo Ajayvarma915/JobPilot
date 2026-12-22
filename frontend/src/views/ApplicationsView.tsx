@@ -106,10 +106,10 @@ function ApplicationCard({
             <h3 className="text-sm font-semibold text-slate-100">
               {application.job.title}
             </h3>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-xs text-slate-400">
               {application.job.company}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
               {application.job.location && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin size={11} /> {application.job.location}
@@ -128,7 +128,7 @@ function ApplicationCard({
                 <span className="rounded-full border border-sky-400/30 px-2 py-0.5 text-sky-200">Added from your email</span>
               )}
             </div>
-            <p className="mt-2 text-[11px] leading-5 text-slate-400">{STATUS_HINT[application.status]}</p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">{STATUS_HINT[application.status]}</p>
           </div>
         </div>
         <a
@@ -142,7 +142,7 @@ function ApplicationCard({
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="block text-[10px] font-medium text-slate-400">
+        <label className="block text-xs font-medium text-slate-400">
           Application status
           <select
             className="field mt-1.5"
@@ -154,7 +154,7 @@ function ApplicationCard({
             ))}
           </select>
         </label>
-        <label className="block text-[10px] font-medium text-slate-400">
+        <label className="block text-xs font-medium text-slate-400">
           Follow-up date
           <input
             className="field mt-1.5"
@@ -163,7 +163,7 @@ function ApplicationCard({
             onChange={(event) => setFollowUpDate(event.target.value)}
           />
         </label>
-        <label className="block text-[10px] font-medium text-slate-400 sm:col-span-2">
+        <label className="block text-xs font-medium text-slate-400 sm:col-span-2">
           Next action
           <input
             className="field mt-1.5"
@@ -175,7 +175,7 @@ function ApplicationCard({
         </label>
       </div>
 
-      <label className="mt-3 block text-[10px] font-medium text-slate-400">
+      <label className="mt-3 block text-xs font-medium text-slate-400">
         Notes
         <textarea
           className="field mt-1.5 min-h-20 resize-y"
@@ -188,7 +188,7 @@ function ApplicationCard({
       </label>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/40 pt-3">
-        <div className="min-w-0 text-[10px]">
+        <div className="min-w-0 text-xs">
           {saveError && <span className="text-rose-300">{saveError}</span>}
           {!saveError && savedMessage && (
             <span className="inline-flex items-center gap-1 text-emerald-300">
@@ -299,13 +299,13 @@ export function ApplicationsView({
           return (
             <div key={metric.label} className="panel rounded-2xl p-4">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[11px] font-medium text-slate-400">{metric.label}</p>
+                <p className="text-xs font-medium text-slate-400">{metric.label}</p>
                 <div className="grid h-8 w-8 place-items-center rounded-xl border border-slate-700/60 bg-slate-800/70 text-blue-300">
                   <Icon size={15} />
                 </div>
               </div>
               <p className="mt-4 text-2xl font-semibold tracking-tight text-slate-100">{formatNumber(metric.value)}</p>
-              <p className="mt-1 text-[10px] text-slate-500">{metric.note}</p>
+              <p className="mt-1 text-xs text-slate-500">{metric.note}</p>
             </div>
           );
         })}
@@ -322,7 +322,7 @@ export function ApplicationsView({
             {APPLICATION_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span>{formatNumber(visibleApplications.length)} shown · {formatNumber(total)} tracked in total</span>
           {total > applications.length && <span>Showing the 100 most recently updated records.</span>}
         </div>

@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.applications.tracker import router as applications_router
@@ -380,6 +381,8 @@ def _cors_origins() -> list[str]:
     return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
+# Text answers and the page's script and styles shrink to about a quarter, which is most of the first-load time.
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
@@ -818,7 +821,7 @@ def _frontend_built() -> bool:
 @app.get("/", response_model=None)
 def root(request: Request) -> Response | dict[str, str]:
     if _frontend_built() and "text/html" in request.headers.get("accept", ""):
-        return FileResponse(FRONTEND_DIST / "index.html")
+        return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-cache"})  # always check for a new build
     return {
         "application": "JobPilot",
         "status": "running",
@@ -2903,8 +2906,19 @@ def download_resume(filename: str) -> FileResponse:
 # Web page files (last, so no API address can be shadowed)
 # ---------------------------------------------------------------------
 
+class _LongCachedFiles(StaticFiles):
+    """The built files have a fingerprint in their name, so a changed file always has a new name and the
+    browser can keep the old one for good instead of asking for it again on every visit."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 if (FRONTEND_DIST / "assets").is_dir():
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
+    app.mount("/assets", _LongCachedFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
 
 
 @app.get("/{filename}", include_in_schema=False, response_model=None)
@@ -2912,5 +2926,5 @@ def frontend_file(filename: str) -> Response:
     """A top-level file of the built page, such as the icon. Nothing else is served from here."""
     target = FRONTEND_DIST / filename
     if _frontend_built() and filename not in {"", ".", ".."} and "/" not in filename and "\\" not in filename and target.is_file():
-        return FileResponse(target)
+        return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
     raise HTTPException(status_code=404, detail="Not Found")

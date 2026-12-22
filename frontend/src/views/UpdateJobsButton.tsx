@@ -65,7 +65,7 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
         {running ? `Updating: ${status?.current ?? "starting"}...` : "Update jobs now"}
       </button>
       {running && (
-        <div className="max-w-72 space-y-0.5 text-[10px] text-slate-500">
+        <div className="max-w-72 space-y-0.5 text-xs text-slate-500">
           <p>
             {status?.steps.find((step) => step.state === "running")?.sources_done ?? 0} sources read so far.
             {status?.progress ? ` Now: ${status.progress}` : ""}
@@ -74,10 +74,10 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
         </div>
       )}
       {!running && status?.interrupted && (
-        <p className="max-w-72 text-[10px] text-amber-200">The last update was stopped before it finished. What it had already saved is kept; press Update jobs now to run it again.</p>
+        <p className="max-w-72 text-xs text-amber-200">The last update was stopped before it finished. What it had already saved is kept; press Update jobs now to run it again.</p>
       )}
       {!running && status && status.steps.length > 0 && (
-        <ul className="max-w-80 space-y-0.5 text-[10px] text-slate-400">
+        <ul className="max-w-80 space-y-0.5 text-xs text-slate-400">
           {status.steps.map((step) => (
             <li key={step.name} className={step.state === "failed" ? "text-amber-200" : ""}>
               <span className="font-semibold">{step.name}:</span>{" "}
@@ -87,7 +87,7 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
           ))}
         </ul>
       )}
-      {error && <p className="text-[10px] text-rose-300">{error}</p>}
+      {error && <p className="text-xs text-rose-300">{error}</p>}
     </div>
   );
 }

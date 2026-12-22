@@ -7,7 +7,7 @@ import { type ApiStatus, type FilterOption, type Job, type JobCompensation, type
 export function MatchBadge({ match }: { match?: JobMatch }) {
   if (!match) {
     return (
-      <span className="inline-flex items-center rounded-full border border-slate-700/60 bg-slate-800/40 px-2.5 py-1 text-[10px] text-slate-500">
+      <span className="inline-flex items-center rounded-full border border-slate-700/60 bg-slate-800/40 px-2.5 py-1 text-xs text-slate-500">
         Match unavailable
       </span>
     );
@@ -15,7 +15,7 @@ export function MatchBadge({ match }: { match?: JobMatch }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${recommendationTone(match.recommendation)}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${recommendationTone(match.recommendation)}`}
       title={`Structured candidate match score: ${match.score}/100`}
     >
       <Target size={11} />
@@ -27,7 +27,7 @@ export function MatchBadge({ match }: { match?: JobMatch }) {
 export function MatchDetails({ match }: { match?: JobMatch }) {
   if (!match) {
     return (
-      <p className="mt-3 text-[11px] text-slate-500">
+      <p className="mt-3 text-xs text-slate-500">
         Match details are unavailable for this job.
       </p>
     );
@@ -49,14 +49,14 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
   return (
     <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-700/50 pt-4 xl:grid-cols-2">
       <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
           Score breakdown
         </p>
 
         <div className="space-y-2.5">
           {components.map((component) => (
             <div key={component.label}>
-              <div className="mb-1 flex items-center justify-between gap-3 text-[10px]">
+              <div className="mb-1 flex items-center justify-between gap-3 text-xs">
                 <span className="text-slate-400">{component.label}</span>
                 <span className="tabular-nums text-slate-300">
                   {component.value.toFixed(1)} / {component.max}
@@ -78,7 +78,7 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
           ))}
         </div>
 
-        <p className="mt-3 text-[10px] text-slate-500">
+        <p className="mt-3 text-xs text-slate-500">
           JD analysis confidence: {match.analysis_confidence}
           {match.required_years != null
             ? ` · Minimum experience detected: ${match.required_years}+ years`
@@ -88,7 +88,7 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
       <div className="space-y-3">
         <div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.15em] text-slate-500">
             Why it matches
           </p>
 
@@ -97,7 +97,7 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
               {match.reasons.map((reason, index) => (
                 <li
                   key={`${index}-${reason}`}
-                  className="flex gap-2 text-[11px] leading-4 text-slate-300"
+                  className="flex gap-2 text-xs leading-4 text-slate-300"
                 >
                   <CheckCircle2
                     size={12}
@@ -108,7 +108,7 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               No positive match signals were identified.
             </p>
           )}
@@ -116,10 +116,10 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
         {match.matched_required_skills.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold text-emerald-300">
+            <p className="mb-1 text-xs font-semibold text-emerald-300">
               Required skills matched
             </p>
-            <p className="text-[11px] leading-4 text-slate-300">
+            <p className="text-xs leading-4 text-slate-300">
               {match.matched_required_skills.join(", ")}
             </p>
           </div>
@@ -127,10 +127,10 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
         {match.matched_preferred_skills.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold text-blue-300">
+            <p className="mb-1 text-xs font-semibold text-blue-300">
               Preferred skills matched
             </p>
-            <p className="text-[11px] leading-4 text-slate-300">
+            <p className="text-xs leading-4 text-slate-300">
               {match.matched_preferred_skills.join(", ")}
             </p>
           </div>
@@ -138,10 +138,10 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
         {match.missing_required_skills.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold text-amber-200">
+            <p className="mb-1 text-xs font-semibold text-amber-200">
               Required skills not found in profile
             </p>
-            <p className="text-[11px] leading-4 text-slate-300">
+            <p className="text-xs leading-4 text-slate-300">
               {match.missing_required_skills.join(", ")}
             </p>
           </div>
@@ -149,10 +149,10 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
         {match.hard_constraints.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold text-rose-200">
+            <p className="mb-1 text-xs font-semibold text-rose-200">
               Potential hard constraints
             </p>
-            <p className="text-[11px] leading-4 text-slate-300">
+            <p className="text-xs leading-4 text-slate-300">
               {match.hard_constraints.join(" · ")}
             </p>
           </div>
@@ -160,14 +160,14 @@ export function MatchDetails({ match }: { match?: JobMatch }) {
 
         {match.concerns.length > 0 && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold text-amber-200">
+            <p className="mb-1 text-xs font-semibold text-amber-200">
               Things to check
             </p>
             <ul className="space-y-1">
               {match.concerns.map((concern, index) => (
                 <li
                   key={`${index}-${concern}`}
-                  className="text-[11px] leading-4 text-slate-400"
+                  className="text-xs leading-4 text-slate-400"
                 >
                   {concern}
                 </li>
@@ -261,14 +261,14 @@ export function SearchableFilter({
               onChange("");
               setOpen(false);
             }}
-            className={`flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] transition ${
+            className={`flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-xs transition ${
               value === ""
                 ? "bg-blue-400/[0.1] text-blue-200"
                 : "text-slate-300 hover:bg-white/[0.05]"
             }`}
           >
             <span>{allOptionLabel}</span>
-            <span className="text-[10px] text-slate-500">Clear filter</span>
+            <span className="text-xs text-slate-500">Clear filter</span>
           </button>
 
           {filteredOptions.map((option) => (
@@ -292,7 +292,7 @@ export function SearchableFilter({
                 {option.label}
               </span>
               {option.meta && (
-                <span className="shrink-0 text-[10px] text-slate-500">
+                <span className="shrink-0 text-xs text-slate-500">
                   {option.meta}
                 </span>
               )}
@@ -305,7 +305,7 @@ export function SearchableFilter({
               role="option"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setOpen(false)}
-              className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-700/60 px-3 py-2.5 text-left text-[10px] text-blue-200 hover:bg-white/[0.04]"
+              className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-700/60 px-3 py-2.5 text-left text-xs text-blue-200 hover:bg-white/[0.04]"
             >
               <Search size={12} />
               Use typed filter: “{value.trim()}”
@@ -313,7 +313,7 @@ export function SearchableFilter({
           )}
 
           {filteredOptions.length === 0 && !value.trim() && (
-            <p className="px-3 py-3 text-[11px] text-slate-500">
+            <p className="px-3 py-3 text-xs text-slate-500">
               No options available yet.
             </p>
           )}
@@ -335,7 +335,7 @@ export function Brand() {
         <p className="text-[16px] font-bold tracking-[-0.035em] text-white">
           JobPilot<span className="text-blue-400">.</span>
         </p>
-        <p className="mt-0.5 text-[9px] font-semibold tracking-[0.21em] text-slate-500">
+        <p className="mt-0.5 text-xs font-semibold tracking-[0.21em] text-slate-500">
           CAREER INTELLIGENCE
         </p>
       </div>
@@ -349,7 +349,7 @@ export function StatusPill({ status }: { status: ApiStatus }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${
         connected
           ? "border-emerald-400/15 bg-emerald-400/[0.07] text-emerald-300"
           : checking
@@ -386,7 +386,7 @@ export function SectionHeading({
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.2em] text-blue-300">
             {eyebrow}
           </p>
         )}
@@ -436,7 +436,7 @@ export function MetricCard({
       <p className="mt-5 text-[29px] font-semibold tracking-[-0.055em] text-white">
         {value}
       </p>
-      <p className="mt-1.5 text-[11px] text-slate-500">{caption}</p>
+      <p className="mt-1.5 text-xs text-slate-500">{caption}</p>
     </motion.div>
   );
 }
@@ -486,7 +486,7 @@ export function CompensationBadge({ compensation }: { compensation?: JobCompensa
       : compensation.status === "target_possible"
         ? "border-amber-300/20 bg-amber-300/[0.06] text-amber-100"
         : "border-slate-700 bg-slate-800/50 text-slate-400";
-  return <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] ${tone}`}>{label}</span>;
+  return <span className={`inline-flex rounded-full border px-2 py-1 text-xs ${tone}`}>{label}</span>;
 }
 
 
@@ -507,10 +507,10 @@ export function JobMiniCard({
           <p className="truncate text-[13px] font-semibold text-slate-100">
             {job.title}
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-xs text-slate-400">
             {job.company?.name || "Unknown company"}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
             {job.location && (
               <span className="inline-flex items-center gap-1">
                 <MapPin size={11} />
