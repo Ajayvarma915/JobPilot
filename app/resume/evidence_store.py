@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from app.config import USER_DATA_DIR
 from app.resume.resume_parser import (
     FRAMEWORKS,
     PROGRAMMING_LANGUAGES,
@@ -19,7 +20,7 @@ from app.resume.resume_parser import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RESUME_DIRECTORY = PROJECT_ROOT / "data" / "master_resume"
+DEFAULT_RESUME_DIRECTORY = USER_DATA_DIR / "master_resume"
 DEFAULT_STORE_PATH = DEFAULT_RESUME_DIRECTORY / "master_resume_evidence.json"
 SCHEMA_VERSION = 1
 SUPPORTED_RESUME_SUFFIXES = {".pdf", ".txt", ".md", ".markdown"}

@@ -43,6 +43,7 @@ function App() {
   }, []);
 
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
+  const [demoMode, setDemoMode] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -140,7 +141,7 @@ function App() {
         coverageResponse,
         locationsResponse,
       ] = await Promise.all([
-        apiRequest<{ status: string }>("/api/health"),
+        apiRequest<{ status: string; demo?: boolean }>("/api/health"),
         apiRequest<DashboardStats>("/api/dashboard/stats"),
         apiRequest<JobListResponse>("/api/jobs?limit=5&offset=0&location=India&role_scope=software_engineering"),
         apiRequest<EvidenceSummary>("/api/evidence/summary"),
@@ -157,6 +158,7 @@ function App() {
       setEvidence(evidenceSummary);
       setCompanyCoverage(coverageResponse.items);
       setLocationOptions(locationsResponse.items);
+      setDemoMode(Boolean(health.demo));
       setApiStatus("connected");
     } catch (error) {
       setApiStatus("offline");
@@ -1030,6 +1032,11 @@ function App() {
             </AnimatePresence>
           </header>
 
+          {demoMode && (
+            <div role="note" className="border-b border-amber-300/25 bg-amber-300/10 px-4 py-2 text-center text-xs text-amber-100">
+              Demo mode: every company, job and resume here is invented. Nothing is real, and nothing is ever sent.
+            </div>
+          )}
           <main className="mx-auto w-full max-w-[1640px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             {emailConnection?.needs_reconnect && screen !== "email" && (
               <div role="alert" className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-4 sm:flex-row sm:items-center">

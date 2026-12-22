@@ -1,25 +1,64 @@
 # JobPilot
 
-JobPilot is a local-first job discovery and application-preparation assistant. It finds suitable software roles at product companies, explains how well each one fits you, helps you prepare honest application materials, and tracks every application, **while you stay in control of every submission.**
+**A local-first job search copilot that is honest about what you can really apply for.**
+It discovers entry-level software jobs at product companies, tells you whether you could realistically be hired (and quotes the posting to prove it), builds a tailored resume from experience you have confirmed, and tracks every application from your email, **while you stay in control of every submission.**
 
-> **What it will never do:** submit an application for you, send an email or recruiter message for you, invent a skill, employer, number or qualification, or bypass a CAPTCHA, login or anti-bot control. A job marked `ready_to_apply` is *not* applied; only your own confirmation records an application as applied.
+![Start here: the next step, search metrics and the four-step workflow](docs/screenshots/01-start-here.png)
 
-## What it does
+> **What it will never do:** submit an application for you, send an email or recruiter message for you, invent a skill, employer, number or qualification, or bypass a CAPTCHA, login or anti-bot control. A job marked `ready_to_apply` is *not* applied; only your own confirmation (or the employer's confirmation email) records an application as applied.
 
-| Area | What you get |
+## Try it in one click, with no personal data
+
+Double-click **`Start JobPilot Demo.bat`**. It builds an invented demo (six made-up companies, ten jobs, a made-up resume and applications at every stage) in its own database and data folder at http://127.0.0.1:8001. It cannot read or change your real data, and it shows a "Demo mode" banner so nothing is mistaken for real.
+
+| Can I really apply? | My applications |
 |---|---|
-| **Discovery** | A registry of 40 companies (19 active, validated against live career sites). Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Oracle HCM, Amazon and Atlassian connectors. Deduplication, version history, change and removal detection, FULL and FAST sync modes. |
-| **Eligibility** | One rule set decides role family, seniority, experience (0-2 years), PhD requirements and India/remote eligibility, with a stated reason for every exclusion. Undisclosed salary never excludes a job. |
-| **Matching** | An explainable 0-100 score with configurable weights, mandatory-vs-preferred skill gaps, an eligibility cap so keyword overlap can never rescue an excluded job, and side-by-side comparison. |
-| **Recommendations** | Each job gets a next action (apply now, review first, prepare missing skills, skip) with reasons, plus skill gaps counted from your real jobs. |
-| **Local AI** | Optional analysis with a local Ollama model. Output is validated against the job text and your profile, the rules win every conflict, and everything works with AI switched off. |
-| **Documents** | Evidence-based tailored resumes (Word and PDF) with a report of what was reused and a check that blocks any unverified claim; cover letters built only from verified facts; an approved-answer library. |
-| **Applications** | A tracker with a readiness checklist, status history, follow-ups, and funnel analytics that hide percentages until the sample is large enough to mean something. |
-| **Browser extension** | Fills clearly labelled fields on supported application forms. It never clicks Submit, uploads files or answers sensitive questions. |
-| **Email (read-only)** | Gmail read-only matching of recruiter emails to your submitted applications, with every status change waiting for your approval. |
-| **Contacts and prep** | A recruiter/referral contact book (drafts are text only until you send them yourself) and a practice plan per application. |
+| ![A job the posting rules out, with the quoted reasons](docs/screenshots/02-can-i-really-apply.png) | ![Applications by stage, with a follow-up reminder](docs/screenshots/03-my-applications.png) |
 
-An honest account of what has and has not been verified is in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+## What makes it different
+
+1. **It will not invent your resume.** Every line of a tailored resume is text from a statement you confirmed; a fail-closed check blocks the document if anything else slips in. Tailoring reorders and selects, never embellishes.
+2. **"Can I really apply?"** Reads a posting's hard requirements (years, "N years of experience in X" that your evidence never mentions, clearance or citizenship rules, required languages, Master's/PhD, on-site location) and answers *good fit / a stretch / unlikely* with the posting's own wording quoted, so each reason can be checked. Pure deterministic rules; no AI guesses.
+3. **Discovery you do not have to feed.** 60 companies registered (37 with a readable source: Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Oracle HCM, Amazon, Atlassian) plus seven remote boards, refreshed daily by a scheduled task. A job a feed stops listing is checked before it is marked closed, so a flaky feed cannot hide real jobs.
+4. **Email keeps the tracker true.** A read-only Gmail link recognises confirmations, assessments, interviews and rejections, matches them to the right job (including by job ID), and finds applications you made elsewhere (LinkedIn, company sites). It never sends or deletes mail.
+5. **It says what it does not know.** Jobs that do not state their experience requirement wait for your decision instead of being guessed; "Needs your review" exists for exactly that.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    subgraph Sources
+      A[Company career pages<br/>Greenhouse, Lever, Workday, ...]
+      B[Remote job boards]
+      C[Gmail, read-only]
+    end
+    A & B --> D[Collectors and sync<br/>dedupe, versioning, closure checks]
+    D --> E[(SQLite)]
+    E --> F[Eligibility rules<br/>and explainable match score]
+    F --> G[FastAPI]
+    C --> H[Email classifier<br/>and application matcher] --> E
+    I[Resume evidence store<br/>statements you confirmed] --> J[Tailoring and fabrication check]
+    J --> G
+    G --> K[React + Tailwind UI]
+    G --> L[Chrome extension<br/>fills fields, never submits]
+```
+
+**Stack:** Python 3.12+, FastAPI, SQLAlchemy + SQLite, React 19, TypeScript, Vite, Tailwind CSS 4, Motion and [Aceternity UI](https://ui.aceternity.com) components, a Manifest V3 Chrome extension, optional local Ollama, Windows Task Scheduler for the daily update. Docker files are included for hosted use.
+
+## Engineering notes
+
+- **Tests:** 60+ offline suites (`python -m scripts.run_offline_tests`), run against a temporary copy of the database so they cannot touch your data, including one test that drives the whole workflow end to end (job found, listed, tracked, resume tailored, confirmation email, interview, rejection). CI runs them, plus type-check, lint and build for the frontend.
+- **Measured, not assumed:** the first screen scores 91 (desktop) and 87 (mobile) on Lighthouse performance, with accessibility, best-practices and SEO at 100, after compression, long-term caching and lazy-loaded screens took it from 47 and 41 (the animated hero costs a few points on mobile). Real-user speed and other test sites have not been measured.
+- **Failure modes are designed for:** a feed that goes quiet never closes a job on its own; a rate-limited run retries; a dropped network is waited out; an expired Google sign-in shows a reconnect banner instead of silently stopping.
+- **Privacy:** one user, one machine. Personal data (resume, tokens, database) lives in git-ignored paths, and demo mode redirects every personal path to a separate folder.
+
+## Honest limits
+
+- Built for one person on one Windows PC; it is not a multi-user service.
+- Some large companies (for example Microsoft, Apple, Meta) publish no readable job feed; use **Add a job by link** for those. LinkedIn, Naukri and Wellfound cannot be searched automatically.
+- The browser extension fills clearly labelled text fields; drop-down widgets, country/city pickers and company-specific questions are left to you.
+- The Gmail sign-in expires weekly while the Google app is in testing mode.
+- See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what has and has not been verified, session by session.
 
 ## Start JobPilot (every day)
 
@@ -38,7 +77,7 @@ The first screen, **Start here**, says what to do next and shows the four steps:
 ## First-time setup and development (Windows PowerShell)
 
 ```powershell
-cd "D:\Full stack Projects\Automatic Job Apllication"
+cd path\to\jobpilot
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt

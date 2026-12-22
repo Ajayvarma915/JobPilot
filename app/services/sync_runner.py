@@ -17,6 +17,7 @@ import threading
 from datetime import datetime, timezone
 from typing import Any
 
+from app.config import USER_DATA_DIR
 from app.db.database import PROJECT_ROOT
 
 STEPS: list[tuple[str, list[str]]] = [
@@ -27,7 +28,7 @@ STEPS: list[tuple[str, list[str]]] = [
 SUMMARY_KEYS = ("Raw jobs collected", "Role/location candidates", "Eligible needing review", "New database records",
                 "Updated records", "Removed from source", "Failed API sources", "Boards:")
 
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = USER_DATA_DIR
 STATE_FILE = DATA_DIR / "job_update_state.json"
 LOG_FILE = DATA_DIR / "job_update.log"
 STEPS_FILE = DATA_DIR / "job_update_steps.json"

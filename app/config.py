@@ -5,10 +5,13 @@ import os
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DATA_DIR = PROJECT_ROOT / "data"
+# Everything personal (your resume evidence, generated resumes, update state) lives here. Demo mode points it
+# somewhere else so it can never read or change your real files; the shared company list stays in DATA_DIR.
+USER_DATA_DIR = Path(os.getenv("JOBPILOT_USER_DATA_DIR") or DATA_DIR)
 RAW_JOBS_DIR = DATA_DIR / "raw_jobs"
-GENERATED_RESUMES_DIR = DATA_DIR / "generated_resumes"
-GENERATED_COVER_LETTERS_DIR = DATA_DIR / "generated_cover_letters"
-MASTER_RESUME_DIR = DATA_DIR / "master_resume"
+GENERATED_RESUMES_DIR = USER_DATA_DIR / "generated_resumes"
+GENERATED_COVER_LETTERS_DIR = USER_DATA_DIR / "generated_cover_letters"
+MASTER_RESUME_DIR = USER_DATA_DIR / "master_resume"
 
 # Local Ollama configuration. Override these with environment variables when
 # using a different host, model, or timeout; no cloud API key is required.

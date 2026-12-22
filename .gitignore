@@ -49,3 +49,5 @@ data/job_update*
 data/daily_update.log
 data/jobpilot_server.log
 data/jobpilot_server_errors.log
+
+data/demo/

@@ -5,7 +5,7 @@ import ApplicationPreparationPanel from "../components/ApplicationPreparationPan
 import { ApplicationHistory } from "./ApplicationHistory";
 import { InterviewPrep } from "./InterviewPrep";
 import { EmptyState, SectionHeading } from "../components";
-import { apiRequest, errorText, formatNumber } from "../lib";
+import { apiRequest, daysWithoutReply, errorText, formatNumber } from "../lib";
 import { APPLICATION_STATUSES, type ApplicationStats, type ApplicationStatus, type ApplicationUpdatePayload, type TrackedApplication } from "../types";
 
 // The stage order of the list, and what to do at each stage.
@@ -129,6 +129,11 @@ function ApplicationCard({
               )}
             </div>
             <p className="mt-2 text-xs leading-5 text-slate-400">{STATUS_HINT[application.status]}</p>
+            {daysWithoutReply(application) !== null && (
+              <p className="mt-1.5 rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-xs leading-5 text-amber-100">
+                No reply for {daysWithoutReply(application)} days. A short, polite follow-up to the recruiter is normal now; Contacts can draft one.
+              </p>
+            )}
           </div>
         </div>
         <a

@@ -1,4 +1,5 @@
 import { VerifyOpenButton } from "./VerifyOpenButton";
+import { ApplyCheckPanel } from "./ApplyCheckPanel";
 import { UpdateJobsButton } from "./UpdateJobsButton";
 import { AddJobByLink } from "./AddJobByLink";
 import { type FormEvent } from "react";
@@ -502,6 +503,8 @@ export function JobsView({
                   </button>
                 </div>
               </div>
+
+              <ApplyCheckPanel jobId={job.id} />
 
               {isTracked(job.id) && (
                 <p className="mt-3 text-xs leading-5 text-emerald-200/80">

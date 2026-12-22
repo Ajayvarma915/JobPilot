@@ -150,3 +150,14 @@ export function sourceLabel(source: string): string {
   const name = KNOWN_SOURCE_NAMES[key ?? ""] ?? (key ? key.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase()) : kind);
   return kind === "remote_board" ? `${name} (remote board)` : kind === "amazon_jobs" ? "Amazon" : name;
 }
+
+// Ten days without any reply is the point where a short, polite follow-up is normal and useful.
+export const FOLLOW_UP_AFTER_DAYS = 10;
+
+// Days since you applied, when the application is still just "Applied" (no reply of any kind) and that is
+// long enough to follow up. Null otherwise. Any email that moved the stage would have changed the status.
+export function daysWithoutReply(application: { status: string; applied_at: string | null }, now: Date = new Date()): number | null {
+  if (application.status !== "applied" || !application.applied_at) return null;
+  const days = Math.floor((now.getTime() - new Date(application.applied_at).getTime()) / 86_400_000);
+  return days >= FOLLOW_UP_AFTER_DAYS ? days : null;
+}

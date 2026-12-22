@@ -20,11 +20,13 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field, field_validator
 
+from app.config import USER_DATA_DIR
+
 from app.db.database import resolve_database_path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-GENERATED_RESUMES_DIR = PROJECT_ROOT / "data" / "generated_resumes"
+GENERATED_RESUMES_DIR = USER_DATA_DIR / "generated_resumes"
 
 ApplicationStatus = Literal[
     "saved",
@@ -229,7 +231,7 @@ PROFILE_FIELDS = (
     "requires_sponsorship",
 )
 PROFILE_REQUIRED_FIELDS = ("contact_name", "email", "phone", "current_location")
-MASTER_RESUME_DIRECTORY = PROJECT_ROOT / "data" / "master_resume"
+MASTER_RESUME_DIRECTORY = USER_DATA_DIR / "master_resume"
 SUPPORTED_MASTER_RESUME_SUFFIXES = {".pdf", ".txt", ".md", ".markdown"}
 
 

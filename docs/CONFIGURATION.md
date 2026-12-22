@@ -7,6 +7,9 @@ Every setting is optional. Put them in `.env` (copy `.env.example`; `.env` is gi
 | Variable | Default | Purpose |
 |---|---|---|
 | `JOBPILOT_DATABASE_PATH` | `jobpilot.db` in the project folder | SQLite file to use. Tests set this to a temporary file so they never touch your data. |
+| `JOBPILOT_USER_DATA_DIR` | `data/` in the project folder | Where personal files live: master resume and evidence, generated resumes and cover letters, update state. Demo mode points it at `data/demo/user_data`. |
+| `JOBPILOT_DEMO` | unset | `1` shows a Demo mode banner and lists only the demo's own companies. Set by `Start JobPilot Demo.bat`; never set it for real use. |
+| `JOBPILOT_EXPERIENCE_STARTED` | `2025-09-18` | Date your professional experience began; the apply check counts your years from it. |
 | `JOBPILOT_API_TOKEN` | empty (off) | When set, every `/api` request must send `Authorization: Bearer <token>` (or `X-JobPilot-Token`). `/api/health` and the Gmail OAuth redirect stay open. |
 | `JOBPILOT_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed to call the API. |
 | `JOBPILOT_AI_PROVIDER` | `ollama` | `ollama` or `none` (AI off). No paid or external provider exists unless you register one in code. |

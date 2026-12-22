@@ -85,7 +85,7 @@ from app.db.models import (
 )
 from app.profile.candidate_profile import CANDIDATE_PROFILE
 from app.ai.jd_insights import analyze_job_description_with_ollama
-from app.config import OLLAMA_MODEL
+from app.config import OLLAMA_MODEL, USER_DATA_DIR
 from app.ai.ollama_client import (
     OllamaError,
     OllamaModelNotFoundError,
@@ -109,6 +109,7 @@ from app.services.job_match_cache import (
     save_cached_match,
 )
 from app.services.job_matcher import JobMatcher
+from app.services import apply_check
 
 
 logger = logging.getLogger(__name__)
@@ -121,7 +122,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATABASE_PATH = resolve_database_path()
 
 EVIDENCE_STORE_PATH = DEFAULT_STORE_PATH
-GENERATED_RESUMES_DIR = PROJECT_ROOT / "data" / "generated_resumes"
+GENERATED_RESUMES_DIR = USER_DATA_DIR / "generated_resumes"
 
 engine = create_engine(
     f"sqlite:///{DATABASE_PATH.as_posix()}",
@@ -851,6 +852,7 @@ def health(db: Session = Depends(get_db)) -> dict[str, Any]:
         "database": "connected",
         "jobs_available": jobs_count,
         "companies_available": companies_count,
+        "demo": os.getenv("JOBPILOT_DEMO") == "1",
     }
 
 
@@ -979,6 +981,8 @@ def company_coverage(db: Session = Depends(get_db)) -> dict[str, Any]:
         health = {item["name"]: item for item in build_health_report(load_registry_companies(), load_health_rows(db))["items"]}
     except (OSError, ValueError, SQLAlchemyError):
         health = {}
+    if os.getenv("JOBPILOT_DEMO") == "1":
+        health = {}  # the demo lists only its own invented companies, not the real company list
 
     def note_for(name: str, shown: int, review: int) -> str:
         info = health.get(name)
@@ -1872,6 +1876,32 @@ def decide_job_review(job_id: int, request: ReviewDecisionRequest, db: Session =
     row.decided_at = None if request.decision == "reset" else datetime.utcnow()
     db.commit()
     return {"job_id": job_id, "review": job_review.describe(row)}
+
+
+@app.get("/api/jobs/{job_id}/apply-check")
+def job_apply_check(job_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """'Can I really apply?': an explainable check of the posting's hard requirements against what you have."""
+    job = db.get(Job, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"Job with ID {job_id} was not found.")
+    ensure_match_cache_table(db.get_bind())
+    profile = _candidate_profile()
+    profile_hash = profile_fingerprint(profile)
+    cached = load_cached_matches(db, [job], profile_hash)
+    match_data = cached.get(job_id) or _serialize_match(JobMatcher(candidate_profile=profile).match(job))
+    try:  # only what you have confirmed counts as something you have
+        records = [r for r in MasterResumeEvidenceStore(EVIDENCE_STORE_PATH).load().get("evidence", [])
+                   if (r.get("review") or {}).get("status") == "verified"]
+    except (OSError, ValueError):
+        records = []
+    evidence_text = " ".join(f"{r.get('title', '')} {r.get('statement', '')}" for r in records)
+    result = apply_check.evaluate(
+        title=job.title, description=job.description or "", location=job.location or "", evidence_text=evidence_text,
+        missing_required=match_data.get("missing_required_skills") or [],
+        required_total=len(match_data.get("required_skills") or []),
+        years=round(_candidate_experience_years(), 1),
+    )
+    return {"job_id": job_id, **result.as_dict(), "based_on_confirmed_statements": len(records)}
 
 
 @app.get("/api/jobs/{job_id}")

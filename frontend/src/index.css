@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* Animation used by the Aceternity Spotlight component. */
+@theme {
+    --animate-spotlight: spotlight 2s ease 0.4s 1 forwards;
+
+    @keyframes spotlight {
+        0% {
+            opacity: 0;
+            transform: translate(-72%, -62%) scale(0.5);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translate(-50%, -40%) scale(1);
+        }
+    }
+}
+
+/* A faint engineering-paper grid that fades out toward the edges of a hero card. */
+.hero-grid {
+    background-image:
+        linear-gradient(to right, rgba(148, 170, 220, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 170, 220, 0.07) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(ellipse at 30% 0%, black 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 30% 0%, black 20%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-spotlight {
+        animation: none !important;
+        opacity: 0.6 !important;
+        transform: translate(-50%, -40%) !important;
+    }
+}
+
 :root {
     font-family:
         Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
