@@ -126,6 +126,20 @@ def _evidence_skill_names(item: dict[str, Any]) -> set[str]:
     return {name.casefold() for name in recognized}
 
 
+def skill_key(value: str) -> str:
+    """One spelling for comparing skill names."""
+    return _canonical_skill(value).casefold()
+
+
+def confirmed_skill_names(records: Iterable[dict[str, Any]]) -> set[str]:
+    """Skills named by evidence the user has confirmed."""
+    names: set[str] = set()
+    for item in records:
+        if (item.get("review") or {}).get("status") == "verified":
+            names |= _evidence_skill_names(item)
+    return names
+
+
 def _evidence_tokens(item: dict[str, Any]) -> set[str]:
     metadata = item.get("metadata", {})
     tech = " ".join(

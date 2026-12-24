@@ -41,6 +41,12 @@ The first request after the model has been idle can take several minutes on a CP
 
 ## 4. Your resume evidence
 
+First copy your facts file and edit it (it is git-ignored):
+
+```powershell
+Copy-Item data\candidate.example.json data\candidate.json
+```
+
 Place your resume (PDF) in `data/master_resume/` (this folder is git-ignored), then:
 
 ```powershell

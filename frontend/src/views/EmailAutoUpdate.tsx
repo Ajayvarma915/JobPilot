@@ -33,18 +33,19 @@ export function EmailAutoUpdate() {
 
   if (enabled === null) return error ? <p className="text-xs text-rose-300">{error}</p> : null;
   return (
-    <section className="panel rounded-2xl p-4 sm:p-5">
+    <section className="panel rounded-2xl px-4 py-3">
       <label className="flex items-start gap-3 text-xs text-slate-300">
         <input type="checkbox" className="mt-0.5" checked={enabled} onChange={(event) => change(event.target.checked)} />
-        <span>
-          <span className="font-semibold text-slate-100">Update my applications automatically when an email clearly matches</span>
-          <span className="mt-1 block text-xs text-slate-500">
-            When the company and the role are clearly in the email, JobPilot moves that application on its own: confirmation to Applied (even if you only
-            saved the job), then Assessment or shortlisted, Interview, Offer or Rejected. Every automatic change appears under Approved with the reason, and
-            unclear emails still wait for you in Pending. Switch this off to approve everything yourself.
-          </span>
-        </span>
+        <span className="font-semibold text-slate-100">Update my applications automatically when an email clearly matches</span>
       </label>
+      <details className="ml-7 mt-1 text-xs leading-5 text-slate-500">
+        <summary className="cursor-pointer">What changes on its own</summary>
+        <p className="mt-1 max-w-3xl">
+          When the company and the role are clearly in the email, JobPilot moves that application: confirmation to Applied (even if you only saved the
+          job), then Assessment or shortlisted, Interview, Offer or Rejected. Every automatic change appears under Approved with the reason, and unclear
+          emails still wait for you in Pending. Switch this off to approve everything yourself.
+        </p>
+      </details>
       {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
     </section>
   );

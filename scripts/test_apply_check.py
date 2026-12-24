@@ -1,6 +1,7 @@
 """'Can I really apply?': each rule, on made-up postings (no network, no database, no personal data)."""
 from __future__ import annotations
 
+import os
 from datetime import date
 
 from app.services import apply_check as ac
@@ -23,6 +24,7 @@ def kinds(result, level=None):
 
 
 def test_your_experience_is_counted_from_your_start_date() -> None:
+    os.environ["JOBPILOT_EXPERIENCE_STARTED"] = "2025-09-18"  # a fixed date, whoever runs the test
     check(ac.years_of_experience(TODAY) == 1.3, f"1.3 years expected, got {ac.years_of_experience(TODAY)}")
     check(ac.years_of_experience(date(2025, 1, 1)) == 0.0, "never negative")
 

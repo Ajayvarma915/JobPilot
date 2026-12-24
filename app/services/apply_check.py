@@ -14,21 +14,21 @@ the quoted wording. Nothing here hides a job; it only tells you what you are wal
 """
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Iterable
 
+from app.profile.candidate_profile import experience_started
 from app.services.target_role_policy import (
     _minimum_qualification_text,
     _without_preferred,
     required_experience_years,
     requires_phd,
+    _BACHELOR_ROUTE_RE,
 )
 
 # The day your first full-time job began. Experience is counted from it, so the figure stays right without editing.
-EXPERIENCE_STARTED = os.getenv("JOBPILOT_EXPERIENCE_STARTED", "2025-09-18")
 
 GOOD, STRETCH, UNLIKELY = "good_fit", "stretch", "unlikely"
 OK, WARN, BLOCK = "ok", "warn", "block"
@@ -66,9 +66,8 @@ class ApplyCheck:
 
 def years_of_experience(today: date | None = None) -> float:
     """Years since your first job began, to one decimal place."""
-    try:
-        started = date.fromisoformat(EXPERIENCE_STARTED)
-    except ValueError:
+    started = experience_started()
+    if started is None:
         return 0.0
     days = ((today or date.today()) - started).days
     return round(max(days, 0) / 365.25, 1)
@@ -84,7 +83,7 @@ def _quote(text: str, match: re.Match[str], width: int = 70) -> str:
 
 _YEARS_IN_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs?)\s+(?:of\s+)?(?:hands[- ]on\s+|professional\s+|relevant\s+|industry\s+|work\s+|recent\s+)*"
-    r"experience\s+(?:in|with|using|of|building|developing|working\s+with|working\s+in)\s+([^.;\n]{3,90})",
+    r"experience\s+(?:(?:programming|coding|developing|writing\s+code)\s+(?:in|with|using)|in|with|using|of|building|developing|working\s+with|working\s+in)\s+([^.;\n]{3,90})",
     re.IGNORECASE,
 )
 _GENERIC_WORDS = {
@@ -94,12 +93,19 @@ _GENERIC_WORDS = {
     "building", "design", "designing", "designed", "preferred", "least", "more", "with", "that", "this", "from", "have", "their", "your",
     "such", "including", "environment", "environments", "team", "teams", "plus", "years", "year", "experience", "working", "work", "based",
     "data", "solutions", "products", "product", "services", "service", "projects", "project", "technologies", "technology", "knowledge",
+    "advanced", "degree", "setting", "bachelor", "master",
 }
+# Names too short for the word rule below, but specific enough to matter.
+_SHORT_TECH_RE = re.compile(r"(?<![a-z0-9+#])(c\+\+|c#|sql|aws|ios)(?![a-z0-9+#])")
+# "2 years of X or 1 year with an advanced degree": the second half is another route, not part of X.
+# Also drops a trailing "is required", which reads oddly inside our own sentence.
+_OTHER_ROUTE_RE = re.compile(r"\s+(?:or\s+\d+(?:\.\d+)?\s*\+?\s*(?:years?|yrs?)\b|(?:is|are)\s+(?:required|mandatory|needed|essential|a\s+must)\b).*", re.IGNORECASE)
 
 
 def _key_terms(phrase: str) -> list[str]:
     words = re.findall(r"[A-Za-z][A-Za-z+#.]{2,}", phrase.lower())
-    return [w.strip(".") for w in words if w.strip(".") not in _GENERIC_WORDS and len(w.strip(".")) >= 4]
+    terms = [w.strip(".") for w in words if w.strip(".") not in _GENERIC_WORDS and len(w.strip(".")) >= 4]
+    return terms + [name for name in _SHORT_TECH_RE.findall(phrase.lower()) if name not in terms]
 
 
 def _in_corpus(term: str, corpus: str) -> bool:
@@ -118,29 +124,38 @@ def years_check(title: str, description: str, yours: float) -> Check:
     return Check("experience", BLOCK, f"It asks for {asked:g} years; you have {yours:g}.")
 
 
-def domain_experience_checks(description: str, evidence_text: str) -> list[Check]:
-    """'N years of experience in X' where nothing in your confirmed evidence mentions X."""
+def domain_experience_checks(description: str, evidence_text: str, yours: float | None = None) -> list[Check]:
+    """'N years of experience in X' where nothing in your confirmed evidence mentions X, or where N is more
+    than all the years you have (mentioning X does not make up the time)."""
     minimum_text, found_section = _minimum_qualification_text(description)
     corpus = (evidence_text or "").lower()
     results: list[Check] = []
     seen: set[str] = set()
     for match in _YEARS_IN_RE.finditer(_without_preferred(description or "")):  # a "preferred" list is not a requirement
-        phrase = match.group(2).strip()
+        phrase = _OTHER_ROUTE_RE.sub("", match.group(2)).strip()
         terms = _key_terms(phrase)
-        if not terms or not corpus:
+        if not terms:
             continue
-        if any(_in_corpus(term, corpus) for term in terms):
+        asked = float(match.group(1))
+        short = yours is not None and asked > yours + 0.25
+        unmentioned = bool(corpus) and not any(_in_corpus(term, corpus) for term in terms)
+        if not (unmentioned or short):
             continue
         key = " ".join(terms)
         if key in seen:
             continue
         seen.add(key)
         in_minimum = bool(found_section) and match.group(0) in (minimum_text or "")
-        level = BLOCK if in_minimum else WARN
+        required = _OTHER_ROUTE_RE.sub("", match.group(0)).rstrip(", ")
+        if unmentioned:
+            level = BLOCK if in_minimum else WARN
+            text = f"It asks for {required}, and nothing in your confirmed resume evidence mentions {', '.join(terms[:3])}."
+        else:
+            level = BLOCK if in_minimum and asked > yours + 1.0 else WARN
+            text = f"It asks for {required}. You have {yours:g} years in total, so you do not meet this one."
         results.append(Check(
             "domain_experience", level,
-            f"It asks for {match.group(1)} year(s) of experience in {phrase.rstrip(',')}, and nothing in your confirmed resume evidence mentions {', '.join(terms[:3])}."
-            + (" This is listed under the minimum qualifications." if in_minimum else ""),
+            text + (" This is listed under the minimum qualifications." if in_minimum else ""),
             _quote(_without_preferred(description or ""), match),
         ))
     return results[:3]
@@ -185,7 +200,7 @@ def evaluate(
     yours = years if years is not None else years_of_experience(today)
     text = description or ""
     checks: list[Check] = [years_check(title, text, yours)]
-    checks.extend(domain_experience_checks(text, evidence_text))
+    checks.extend(domain_experience_checks(text, evidence_text, yours))
 
     clearance = _CLEARANCE_RE.search(text)
     if clearance:
@@ -197,8 +212,8 @@ def evaluate(
     masters = _MASTERS_RE.search(minimum_text if found else "")
     if requires_phd(text):
         checks.append(Check("degree", BLOCK, "It requires a PhD."))
-    elif masters:
-        checks.append(Check("degree", WARN, "It lists a Master's degree as a requirement; you hold a BTech.", _quote(minimum_text, masters)))
+    elif masters and not _BACHELOR_ROUTE_RE.search(minimum_text):
+        checks.append(Check("degree", WARN, "It asks for a Master's degree, with no Bachelor's route mentioned.", _quote(minimum_text, masters)))
     place = location_check(location, text)
     if place:
         checks.append(place)

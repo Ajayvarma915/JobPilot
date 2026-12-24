@@ -7,16 +7,16 @@ from app.resume.resume_parser import ResumeParser, parse_resume_file
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 SAMPLE_RESUME_TEXT = """
-AJAY VARMA KAMMAMPATI
-linkedin.com/in/ajayvarma915
-github.com/Ajayvarma915
-2100100055iot@gmail.com
-+91-6300311902
-Nalgonda,Telangana
+NIKHIL SAMPLE RAO
+linkedin.com/in/example-candidate
+github.com/example-candidate
+candidate@example.com
++91-9000000000
+Warangal,Telangana
 EDUCATION
 BTech-Internet Of Things(IOT)
-KL University
-CGPA : 9.5
+Example University
+CGPA : 8.4
 09/2021 – present
 Vijayawada,
 Andhra Pradesh
@@ -38,7 +38,7 @@ Built a chatbot using Python that accepts both text, voice inputs and delivers t
 •Deployed the chatbot on Jetson Nano, leveraging NLP techniques and Machine Learning concepts.
 •Attained 80% response accuracy and integrated Google search functionality using PyWhatKit.
 VIRTUAL INTERNSHIP
-Octanet Services Private LTD - Web Development Intern
+Example Web Services Private LTD - Web Development Intern
 Project 1: Todo List Application
 01/2024 – 01/2024
 •Created a Todo list application using HTML, CSS, and JavaScript, enabling
@@ -71,19 +71,19 @@ def check(condition: bool, message: str) -> None:
 def test_sample_resume_text() -> None:
     resume = ResumeParser().parse_text(SAMPLE_RESUME_TEXT)
 
-    check(resume.contact.name == "AJAY VARMA KAMMAMPATI", f"Name: {resume.contact.name!r}")
-    check(resume.contact.email == "2100100055iot@gmail.com", "Email was not extracted.")
+    check(resume.contact.name == "NIKHIL SAMPLE RAO", f"Name: {resume.contact.name!r}")
+    check(resume.contact.email == "candidate@example.com", "Email was not extracted.")
     check(
-        resume.contact.phone is not None and "6300311902" in resume.contact.phone,
+        resume.contact.phone is not None and "9000000000" in resume.contact.phone,
         f"Phone: {resume.contact.phone!r}",
     )
-    check(resume.contact.linkedin == "linkedin.com/in/ajayvarma915", "LinkedIn was not extracted.")
-    check(resume.contact.github == "github.com/Ajayvarma915", "GitHub was not extracted.")
-    check(resume.contact.location == "Nalgonda, Telangana", f"Location: {resume.contact.location!r}")
+    check(resume.contact.linkedin == "linkedin.com/in/example-candidate", "LinkedIn was not extracted.")
+    check(resume.contact.github == "github.com/example-candidate", "GitHub was not extracted.")
+    check(resume.contact.location == "Warangal, Telangana", f"Location: {resume.contact.location!r}")
 
     check(resume.education and resume.education[0].degree == "Bachelor", "Education degree was not parsed.")
     education = resume.education[0]
-    check(education.institution == "KL University" and education.cgpa == 9.5, "Education details were not parsed.")
+    check(education.institution == "Example University" and education.cgpa == 8.4, "Education details were not parsed.")
     check(
         education.field_of_study and "Internet Of Things" in education.field_of_study,
         "Field of study was not parsed.",
@@ -126,7 +126,7 @@ def test_sample_resume_text() -> None:
 
     check(len(resume.experience) == 1, f"Internship count: {len(resume.experience)}")
     internship = resume.experience[0]
-    check(internship.company == "Octanet Services Private LTD", f"Company: {internship.company!r}")
+    check(internship.company == "Example Web Services Private LTD", f"Company: {internship.company!r}")
     check(internship.role == "Web Development Intern", f"Role: {internship.role!r}")
     check(
         (internship.start_date, internship.end_date) == ("01/2024", "01/2024"),

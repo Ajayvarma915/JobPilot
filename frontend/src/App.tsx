@@ -1,7 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Activity, Bell, ChevronRight, Command, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
-import { Brand, StatusPill } from "./components";
+import { motion } from "motion/react";
+import { Activity, FileCheck2, Menu, RefreshCw, X } from "lucide-react";
+import { Brand } from "./components";
+import { ErrorBoundary } from "./components/error-boundary";
+import { SidebarContent } from "./components/app-sidebar";
+import { CommandPalette, type Command } from "./components/command-palette";
 import { API_BASE } from "./config";
 import { apiRequest, errorText, formatNumber, makeResumeRequest } from "./lib";
 import { NAV_ITEMS } from "./nav";
@@ -410,10 +413,7 @@ function App() {
   }, [screen, loadJobs]);
 
   useEffect(() => {
-    if (screen !== "applications" && screen !== "jobs" && screen !== "email") {
-      return;
-    }
-
+    // Every screen needs them: the menu count, the command menu and the screens that show applications.
     const timerId = window.setTimeout(() => {
       void loadApplications();
     }, 0);
@@ -742,9 +742,49 @@ function App() {
     }
   };
 
-  const currentNavItem = NAV_ITEMS.find((item) => item.id === screen);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreIsActive = currentNavItem?.group === "more";
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [openApplicationId, setOpenApplicationId] = useState<number | null>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const goTo = (next: Screen) => {
+    setScreen(next);
+    setMobileNavOpen(false);
+  };
+  const openApplication = (applicationId: number) => {
+    setOpenApplicationId(applicationId);
+    goTo("applications");
+  };
+  const searchJobsFor = (query: string) => {
+    setQueryInput(query);
+    setAppliedQuery(query);
+    setJobsPage(0);
+    goTo("jobs");
+  };
+  const commands: Command[] = [
+    ...NAV_ITEMS.map((item) => ({ id: item.id, group: "Go to", label: item.label, hint: item.description, icon: item.icon, run: () => goTo(item.id) })),
+    ...applications.map((application) => ({
+      id: `application-${application.id}`,
+      group: "Applications",
+      label: application.job.title,
+      hint: application.job.company,
+      icon: FileCheck2,
+      run: () => openApplication(application.id),
+    })),
+  ];
+  const navBadges: Partial<Record<Screen, number>> = {
+    applications: applications.filter((item) => ["saved", "preparing", "ready_to_apply"].includes(item.status) && item.job.is_active !== false).length,
+    resume: evidence?.pending_count ?? 0,
+    email: emailPendingTotal,
+  };
   const sourceOptions = (stats?.jobs_by_source ?? []).map(
     (item) => item.source,
   );
@@ -764,280 +804,45 @@ function App() {
   }));
 
   return (
-    <div className="min-h-screen text-slate-100">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-60 top-64 h-96 w-96 rounded-full bg-blue-500/[0.025] blur-3xl" />
-        <div className="absolute -right-52 top-10 h-96 w-96 rounded-full bg-violet-500/[0.035] blur-3xl" />
-      </div>
+    <div className="flex min-h-screen text-slate-100">
+      <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main")?.querySelector<HTMLElement>("button, a[href], input, select")?.focus(); }} className="sr-only z-[70] rounded-full bg-mint px-4 py-2 text-sm font-semibold text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Skip to content
+      </a>
+      <aside className="theme-ink hidden w-[232px] shrink-0 bg-ink lg:block">
+        <div className="sticky top-0 h-screen px-3 py-4">
+        <SidebarContent screen={screen} onNavigate={goTo} onSearch={() => setPaletteOpen(true)} badges={navBadges} apiStatus={apiStatus} />
+        </div>
+      </aside>
 
-      <div className="relative flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-[246px] shrink-0 flex-col border-r border-slate-800/70 bg-[#090e19]/85 px-4 py-6 backdrop-blur-xl xl:flex">
-          <div className="px-2">
-            <Brand />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-surface/90 px-4 backdrop-blur lg:hidden">
+          <Brand />
+          <button className="icon-button" onClick={() => setMobileNavOpen((value) => !value)} aria-label="Toggle navigation" aria-expanded={mobileNavOpen}>
+            {mobileNavOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </header>
+        {mobileNavOpen && (
+          <div className="fixed inset-x-0 bottom-0 top-14 z-40 theme-ink bg-ink p-4 lg:hidden">
+            <SidebarContent
+              screen={screen}
+              onNavigate={goTo}
+              onSearch={() => {
+                setMobileNavOpen(false);
+                setPaletteOpen(true);
+              }}
+              badges={navBadges}
+              apiStatus={apiStatus}
+              showBrand={false}
+            />
           </div>
+        )}
 
-          <div className="mt-10 px-3">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">
-              Workspace
-            </p>
-          </div>
-
-          <nav className="mt-3 space-y-1">
-            {NAV_ITEMS.filter((item) => item.group === "main").map((item) => {
-              const Icon = item.icon;
-              const active = screen === item.id;
-
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setScreen(item.id)}
-                  className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
-                    active
-                      ? "border-blue-400/15 bg-blue-400/[0.085] text-blue-200"
-                      : "border-transparent text-slate-400 hover:bg-white/[0.035] hover:text-slate-200"
-                  }`}
-                >
-                  <Icon
-                    size={17}
-                    className={
-                      active
-                        ? "text-blue-300"
-                        : "text-slate-500 group-hover:text-slate-300"
-                    }
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-semibold">
-                      {item.label}
-                    </span>
-                    <span
-                      className={`mt-0.5 block text-xs ${
-                        active ? "text-blue-200/60" : "text-slate-600"
-                      }`}
-                    >
-                      {item.description}
-                    </span>
-                  </span>
-                  {active && (
-                    <ChevronRight size={14} className="text-blue-300/70" />
-                  )}
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              aria-expanded={moreOpen || moreIsActive}
-              onClick={() => setMoreOpen((open) => !open)}
-              className="mt-3 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left !text-xs !font-bold uppercase !tracking-[0.2em] text-slate-500 hover:text-slate-300"
-            >
-              More tools
-              <ChevronRight size={13} className={moreOpen || moreIsActive ? "rotate-90 transition" : "transition"} />
-            </button>
-            {(moreOpen || moreIsActive) && (
-              <>
-            {NAV_ITEMS.filter((item) => item.group === "more").map((item) => {
-              const Icon = item.icon;
-              const active = screen === item.id;
-
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setScreen(item.id)}
-                  className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${
-                    active
-                      ? "border-blue-400/15 bg-blue-400/[0.085] text-blue-200"
-                      : "border-transparent text-slate-400 hover:bg-white/[0.035] hover:text-slate-200"
-                  }`}
-                >
-                  <Icon
-                    size={17}
-                    className={
-                      active
-                        ? "text-blue-300"
-                        : "text-slate-500 group-hover:text-slate-300"
-                    }
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-semibold">
-                      {item.label}
-                    </span>
-                    <span
-                      className={`mt-0.5 block text-xs ${
-                        active ? "text-blue-200/60" : "text-slate-600"
-                      }`}
-                    >
-                      {item.description}
-                    </span>
-                  </span>
-                  {active && (
-                    <ChevronRight size={14} className="text-blue-300/70" />
-                  )}
-                </button>
-              );
-            })}
-              </>
-            )}
-          </nav>
-
-          <div className="mt-9 px-3">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">
-              System
-            </p>
-          </div>
-
-          <div className="mt-3 rounded-xl border border-slate-700/40 bg-white/[0.02] p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-400/[0.08] text-emerald-300">
-                <Activity size={15} />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-200">
-                  Local engine
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Python API</p>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-700/40 pt-3">
-              <span className="text-xs text-slate-500">Connection</span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    apiStatus === "connected"
-                      ? "bg-emerald-400"
-                      : apiStatus === "checking"
-                        ? "bg-amber-300"
-                        : "bg-rose-400"
-                  }`}
-                />
-                {apiStatus === "connected"
-                  ? "Online"
-                  : apiStatus === "checking"
-                    ? "Checking"
-                    : "Offline"}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-auto rounded-2xl border border-blue-300/10 bg-gradient-to-br from-blue-400/[0.08] to-violet-400/[0.04] p-4">
-            <div className="mb-3 grid h-8 w-8 place-items-center rounded-lg bg-blue-300/10 text-blue-300">
-              <Sparkles size={16} />
-            </div>
-            <p className="text-[12px] font-semibold text-slate-100">
-              Evidence-first AI
-            </p>
-            <p className="mt-1.5 text-xs leading-4 text-slate-500">
-              Build resumes from reviewed evidence, not invented credentials.
-            </p>
-          </div>
-
-          <div className="mt-5 flex items-center gap-3 border-t border-slate-800/80 px-2 pt-5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200">
-              JP
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-slate-200">
-                Local workspace
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Personal job pipeline
-              </p>
-            </div>
-            <ShieldCheck size={14} className="text-emerald-300/70" />
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#080c16]/85 backdrop-blur-2xl">
-            <div className="flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <div className="flex min-w-0 items-center gap-3">
-                <button
-                  className="icon-button xl:hidden"
-                  onClick={() => setMobileNavOpen((value) => !value)}
-                  aria-label="Toggle navigation"
-                >
-                  <Command size={17} />
-                </button>
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-slate-100">
-                    {currentNavItem?.label ?? "Start here"}
-                  </p>
-                  <p className="mt-1 hidden text-xs text-slate-500 sm:block">
-                    {currentNavItem?.description ?? "Your job search, step by step"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <StatusPill status={apiStatus} />
-                <button
-                  className="icon-button hidden sm:inline-flex"
-                  onClick={() => void refreshOverview()}
-                  aria-label="Refresh API data"
-                  title="Refresh API data"
-                  disabled={refreshing}
-                >
-                  <RefreshCw
-                    size={15}
-                    className={refreshing ? "loading-ring" : ""}
-                  />
-                </button>
-                <div className="hidden h-7 w-px bg-slate-800 sm:block" />
-                <button
-                  className="icon-button relative"
-                  onClick={openResumeStudio}
-                  title="Open Resume Studio"
-                  aria-label={evidence?.pending_count ? `${evidence.pending_count} statements to confirm: open Resume Studio` : "Open Resume Studio"}
-                >
-                  <Bell size={15} />
-                  {evidence?.pending_count ? (
-                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-amber-400 px-1 text-[8px] font-bold text-slate-950">
-                      {evidence.pending_count}
-                    </span>
-                  ) : null}
-                </button>
-              </div>
-            </div>
-
-            <AnimatePresence>
-              {mobileNavOpen && (
-                <motion.nav
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden border-t border-slate-800/60 px-4 py-2 xl:hidden"
-                >
-                  {NAV_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        key={item.id}
-                        title={item.description}
-                        onClick={() => {
-                          setScreen(item.id);
-                          setMobileNavOpen(false);
-                        }}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-xs ${
-                          screen === item.id
-                            ? "bg-blue-400/[0.08] text-blue-200"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        <Icon size={16} />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </motion.nav>
-              )}
-            </AnimatePresence>
-          </header>
-
-          {demoMode && (
-            <div role="note" className="border-b border-amber-300/25 bg-amber-300/10 px-4 py-2 text-center text-xs text-amber-100">
-              Demo mode: every company, job and resume here is invented. Nothing is real, and nothing is ever sent.
-            </div>
-          )}
-          <main className="mx-auto w-full max-w-[1640px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {demoMode && (
+          <p role="note" className="border-b border-amber-300/30 bg-amber-300/10 px-4 py-1.5 text-center text-xs text-amber-200">
+            Demo data: every company, job and resume is invented. Nothing is ever sent.
+          </p>
+        )}
+        <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             {emailConnection?.needs_reconnect && screen !== "email" && (
               <div role="alert" className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] p-4 sm:flex-row sm:items-center">
                 <p className="text-[12px] leading-5 text-amber-100">
@@ -1077,14 +882,8 @@ function App() {
               </div>
             )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={screen}
-                initial={{ opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-              >
+              <motion.div key={screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+                <ErrorBoundary>
                 <Suspense fallback={<div className="panel min-h-72 rounded-2xl" role="status" aria-label="Loading this screen" />}>
                 {screen === "overview" && (
                   <OverviewView
@@ -1096,6 +895,7 @@ function App() {
                     onTailor={openResumeForJob}
                     onBuild={openResumeStudio}
                     onNavigate={setScreen}
+                    onOpenApplication={openApplication}
                   />
                 )}
 
@@ -1158,6 +958,8 @@ function App() {
                     setSearch={setApplicationSearch}
                     statusFilter={applicationStatusFilter}
                     setStatusFilter={setApplicationStatusFilter}
+                    openId={openApplicationId}
+                    onOpen={setOpenApplicationId}
                     onRefresh={() => void loadApplications()}
                     onUpdate={handleUpdateApplication}
                     onDiscoverJobs={openJobs}
@@ -1187,6 +989,8 @@ function App() {
                     generationError={generationError}
                     onSelect={handleSelectEvidence}
                     onGenerate={() => void handleGenerateResume()}
+                    applications={applications}
+                    onPickJob={(jobId) => void handleTailorTrackedJob(jobId)}
                   />
                 )}
 
@@ -1228,27 +1032,11 @@ function App() {
                   />
                 )}
                 </Suspense>
+                </ErrorBoundary>
               </motion.div>
-            </AnimatePresence>
-
-            <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-slate-800/60 py-5 text-xs text-slate-600 sm:flex-row sm:items-center">
-              <span>JobPilot · Personal career intelligence workspace</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    apiStatus === "connected"
-                      ? "bg-emerald-400"
-                      : "bg-slate-600"
-                  }`}
-                />
-                {apiStatus === "connected"
-                  ? "Connected to your local API"
-                  : "Waiting for the local API"}
-              </span>
-            </footer>
-          </main>
-        </div>
+        </main>
       </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} onSearchJobs={searchJobsFor} />
     </div>
   );
 }

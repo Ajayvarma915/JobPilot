@@ -35,12 +35,13 @@ def test_every_get_endpoint_survives_an_empty_real_schema() -> None:
     client = TestClient(api_main.app, raise_server_exceptions=False)
     problems: list[str] = []
     checked = 0
-    for route in api_main.app.routes:
-        if not isinstance(route, APIRoute) or "GET" not in route.methods or not route.path.startswith("/api/"):
+    # The API description lists every endpoint, including those in route groups.
+    for route_path, operations in api_main.app.openapi()["paths"].items():
+        if "get" not in operations or not route_path.startswith("/api/"):
             continue
-        if any(marker in route.path for marker in NEEDS_OUTSIDE_THINGS):
+        if any(marker in route_path for marker in NEEDS_OUTSIDE_THINGS):
             continue
-        path = re.sub(r"\{[^}]+\}", "1", route.path)
+        path = re.sub(r"\{[^}]+\}", "1", route_path)
         response = client.get(path)
         checked += 1
         if response.status_code >= 500 and response.status_code != 503:

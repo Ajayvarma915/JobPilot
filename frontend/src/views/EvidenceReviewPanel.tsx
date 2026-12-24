@@ -76,12 +76,14 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
   }, {});
 
   return (
-    <section className="panel rounded-2xl border border-amber-300/20 p-4 sm:p-5">
-      <h3 className="text-sm font-semibold text-amber-200">
-        {data.pending_count} statement(s) from your resume need your confirmation ({data.verified_count} already confirmed)
-      </h3>
-      <p className="mt-1 text-xs text-slate-400">
-        Tailored resumes only use statements you confirm. Read each one; tick it only if it is accurate and you can talk about it in an interview.
+    <details className="panel group rounded-xl px-4 py-3">
+      <summary className="cursor-pointer text-[13px] text-slate-200">
+        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-amber-300 align-middle" />
+        {data.pending_count} {data.pending_count === 1 ? "statement" : "statements"} from your resume to confirm
+        <span className="text-slate-500"> · {data.verified_count} already confirmed</span>
+      </summary>
+      <p className="mt-2 text-xs text-slate-400">
+        Tailored resumes only use statements you confirm. Tick one only if it is accurate and you can talk about it in an interview.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="secondary-button !px-3 !py-2" onClick={() => setSelected(data.items.map((item) => item.evidence_id))}>
@@ -118,6 +120,6 @@ export function EvidenceReviewPanel({ onChanged }: { onChanged?: () => void }) {
         ))}
       </div>
       {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
-    </section>
+    </details>
   );
 }

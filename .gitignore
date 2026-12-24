@@ -51,3 +51,9 @@ data/jobpilot_server.log
 data/jobpilot_server_errors.log
 
 data/demo/
+
+# Your personal facts (see data/candidate.example.json)
+data/candidate.json
+
+# Your own judgement of real jobs (scripts/label_jobs.py)
+data/job_labels.csv

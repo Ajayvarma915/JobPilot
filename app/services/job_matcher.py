@@ -9,7 +9,7 @@ from app.services.jd_analyzer import (
     JobDescriptionAnalyzer,
 )
 from app.services.match_weights import DEFAULT_WEIGHTS, load_match_weights, validate_match_weights
-from app.services.target_role_policy import evaluate_eligibility
+from app.services.target_role_policy import canonical_places, evaluate_eligibility
 
 
 @dataclass
@@ -99,6 +99,12 @@ class JobMatcher:
     STRONG_MATCH_THRESHOLD = 75.0
     GOOD_MATCH_THRESHOLD = 60.0
     REVIEW_THRESHOLD = 45.0
+
+    # A level III (or IV) title is a mid-level role. Under this many years it is a step above, even
+    # when "mid" is one of the target levels.
+    LEVEL_III_YEARS = 2.0
+    # Matching one or two skills says less than matching six, so a shorter list is pulled toward half.
+    SKILLS_FOR_FULL_CONFIDENCE = 4
 
     ROLE_SCORES = {
         "software_engineering": 25.0,
@@ -436,8 +442,10 @@ class JobMatcher:
             role_family
         )
 
-        seniority_score = self._score_seniority(
-            seniority
+        seniority_score = (
+            self.SENIORITY_SCORES["senior"]
+            if self._level_above(seniority)
+            else self._score_seniority(seniority)
         )
 
         experience_score = self._score_experience(
@@ -622,7 +630,7 @@ class JobMatcher:
         required_years = analysis.required_years_min
         candidate_years = self._candidate_years()
         if required_years is not None and required_years > candidate_years:
-            experience.append(f"Asks for {required_years:g} years; the profile shows {candidate_years:g}")
+            experience.append(f"Asks for {required_years:g} years; the profile shows {candidate_years:.1f}")
         location: list[str] = []
         if location_score <= 0:
             location.append("Location does not match the preferred locations or remote eligibility")
@@ -787,6 +795,14 @@ class JobMatcher:
             8.0,
         )
 
+    def _level_above(self, seniority: str) -> bool:
+        return seniority == "mid" and self._candidate_years() < self.LEVEL_III_YEARS
+
+    def _temper_skills(self, score: float, listed: int) -> float:
+        """Hold back a high skills score that rests on only a few skills. A low score stays low."""
+        confidence = min(1.0, listed / self.SKILLS_FOR_FULL_CONFIDENCE)
+        return min(score, score * confidence + 10.0 * (1.0 - confidence))
+
     def _score_experience(
         self,
         required_years: float | None,
@@ -896,10 +912,9 @@ class JobMatcher:
                 preferred_score = 0.0
 
             return (
-                min(
-                    20.0,
-                    required_score
-                    + preferred_score,
+                self._temper_skills(
+                    min(20.0, required_score + preferred_score),
+                    len(set(required) | set(preferred)),
                 ),
                 matched_required,
                 missing_required,
@@ -939,10 +954,9 @@ class JobMatcher:
             )
 
             return (
-                min(
-                    20.0,
-                    preferred_score
-                    + technology_score,
+                self._temper_skills(
+                    min(20.0, preferred_score + technology_score),
+                    len(set(preferred) | set(technologies)),
                 ),
                 [],
                 [],
@@ -966,10 +980,7 @@ class JobMatcher:
             )
 
             return (
-                min(
-                    12.0,
-                    technology_score,
-                ),
+                self._temper_skills(min(12.0, technology_score), len(technologies)),
                 matched_technologies,
                 [],
                 [],
@@ -1078,14 +1089,20 @@ class JobMatcher:
             analysis.location_requirements
         )
 
-        text = " ".join(
-            str(value)
-            for value in values
-        ).lower()
+        text = canonical_places(" ".join(str(value) for value in values))
 
+        # Targets read "City, State, Country"; postings write the same place many ways, so compare cities.
         for location in target_locations:
-            if location.lower() in text:
+            city = canonical_places(location.split(",")[0]).strip()
+            if city and city in text:
                 return 5.0
+
+        # A remote role that names no other country counts too.
+        listed = canonical_places(str(job_location or ""))
+        if "remote" in listed and (
+            "india" in listed or re.fullmatch(r"[\W_]*(?:remote|worldwide|anywhere|global)(?:[\W_]+(?:remote|worldwide|anywhere|global))*[\W_]*", listed)
+        ):
+            return 5.0
 
         return 0.0
 
@@ -1155,7 +1172,20 @@ class JobMatcher:
                 59.0,
             )
 
+        # A level above what the years support: worth a look, not a recommendation.
+        if self._level_above(seniority):
+            score = min(score, self.GOOD_MATCH_THRESHOLD - 1.0)
+
+        # A "strong match" needs evidence. When no skills could be read from the posting, nothing
+        # shows the candidate fits what it asks for, so it stops just short of that band.
+        if self._no_skills_read(analysis):
+            score = min(score, self.STRONG_MATCH_THRESHOLD - 1.0)
+
         return score
+
+    @staticmethod
+    def _no_skills_read(analysis: JobAnalysis) -> bool:
+        return not analysis.required_skills and not analysis.preferred_skills
 
     def _recommendation(
         self,
@@ -1261,6 +1291,20 @@ class JobMatcher:
         seniority: str,
     ) -> list[str]:
         concerns: list[str] = []
+
+        if self._no_skills_read(analysis):
+            concerns.append("No required skills could be read from this posting. Open it before relying on the score.")
+
+        listed = len(set(analysis.required_skills) | set(analysis.preferred_skills))
+        if 0 < listed < self.SKILLS_FOR_FULL_CONFIDENCE:
+            noun = "skill" if listed == 1 else "skills"
+            concerns.append(f"Only {listed} {noun} could be read from this posting, so its skill points are held back.")
+
+        if self._level_above(seniority):
+            concerns.append(
+                f"A level III or higher title is usually a step above your {self._candidate_years():.1f} years, "
+                "so this is rated no higher than Review."
+            )
 
         if missing_required:
             concerns.append(
@@ -1649,6 +1693,7 @@ class JobMatcher:
 
         if re.search(
             r"\biii\b"
+            r"|\biv\b"
             r"|\b3\b",
             text,
         ):

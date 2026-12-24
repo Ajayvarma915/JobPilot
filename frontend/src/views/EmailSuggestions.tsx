@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, MailQuestion } from "lucide-react";
 import { apiRequest, errorText } from "../lib";
+import { formatDay } from "../lib/format";
 
 interface Suggestion {
   id: number;
@@ -91,7 +92,7 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
             </p>
             <p className="mt-1 text-slate-500">
               {item.subject}
-              {item.received_at ? ` · ${new Date(item.received_at).toLocaleDateString()}` : ""}
+              {item.received_at ? ` · ${formatDay(item.received_at)}` : ""}
             </p>
           </li>
         ))}
@@ -121,7 +122,7 @@ export function EmailSuggestions({ onAdded, refreshKey = 0 }: { onAdded?: () => 
           <li key={item.id} className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
             <p className="text-xs text-slate-500">
               {item.subject}
-              {item.received_at ? ` · ${new Date(item.received_at).toLocaleDateString()}` : ""}
+              {item.received_at ? ` · ${formatDay(item.received_at)}` : ""}
               {item.job_code ? ` · Job ID ${item.job_code}` : ""}
             </p>
             {(item.already_tracked?.length ?? 0) > 0 && (

@@ -42,7 +42,7 @@ export function InterviewPrep({ applicationId }: { applicationId: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <button className="secondary-button !px-3 !py-1.5 text-xs" onClick={prep && open ? () => setOpen(false) : prep ? () => setOpen(true) : build} disabled={busy}>
           <ListChecks size={13} />
-          {busy ? "Building..." : prep ? (open ? "Hide interview prep" : "Show interview prep") : "Prepare for interviews"}
+          {busy ? "Building…" : prep ? (open ? "Hide interview prep" : "Show interview prep") : "Prepare for interviews"}
         </button>
         {prep && open && <span className="text-xs text-slate-500">{progressText(prep.categories)}</span>}
       </div>

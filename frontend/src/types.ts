@@ -74,6 +74,8 @@ export interface JobMatch {
   seniority: string;
   required_years: number | null;
   analysis_confidence: string;
+  /** The most each part of the score can give (data/match_weights.json). */
+  weights: Record<"role" | "seniority" | "experience" | "skills" | "education" | "location", number>;
   score_breakdown: {
     role: number;
     seniority: number;
@@ -87,6 +89,8 @@ export interface JobMatch {
   required_skills: string[];
   matched_preferred_skills: string[];
   preferred_skills: string[];
+  /** Counted from your profile, but no statement you confirmed on the Resume screen names it. */
+  unconfirmed_skills?: string[];
   required_education: string[];
   hard_constraints: string[];
   reasons: string[];
@@ -205,6 +209,8 @@ export interface TrackedApplication {
     location: string | null;
     url: string;
     source: string;
+    // false once the employer's own job list no longer has the posting
+    is_active?: boolean;
   };
 }
 

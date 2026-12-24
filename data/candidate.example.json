@@ -1,0 +1,82 @@
+{
+  "experience_started": "2025-06-02",
+  "education": [
+    "B.Tech Computer Science",
+    "Example University"
+  ],
+  "degrees": [
+    "BTech"
+  ],
+  "technical_skills": [
+    "Java",
+    "Python",
+    "Data Structures and Algorithms",
+    "Object Oriented Programming",
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "Git",
+    "GitHub",
+    "React.js",
+    "Tailwind CSS",
+    "Next.js",
+    "Node.js",
+    "Machine Learning"
+  ],
+  "programming_languages": [
+    "Java",
+    "Python",
+    "JavaScript"
+  ],
+  "frontend_skills": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "React.js",
+    "Tailwind CSS",
+    "Next.js"
+  ],
+  "frameworks": [
+    "React.js",
+    "Next.js",
+    "Tailwind CSS"
+  ],
+  "tools": [
+    "Git",
+    "GitHub"
+  ],
+  "concepts": [
+    "Data Structures and Algorithms",
+    "Object Oriented Programming",
+    "Machine Learning",
+    "CRUD"
+  ],
+  "project_skills": [
+    "React.js",
+    "Next.js",
+    "JavaScript",
+    "Python"
+  ],
+  "internship_skills": [
+    "HTML",
+    "CSS",
+    "JavaScript"
+  ],
+  "certifications": [
+    "Cloud Practitioner (example)"
+  ],
+  "target_role_families": [
+    "software_engineering",
+    "frontend",
+    "full_stack"
+  ],
+  "target_seniority": [
+    "entry",
+    "mid"
+  ],
+  "target_locations": [
+    "Hyderabad, Telangana, India",
+    "Bengaluru, Karnataka, India"
+  ],
+  "internship_experience": true
+}

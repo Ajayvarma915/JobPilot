@@ -289,7 +289,7 @@ def test_frontend_preferred_match() -> None:
     result = matcher.match(job)
 
     check(
-        result.role_score == 25.0,
+        result.role_score == result.weights_used["role"],
         "Frontend role should receive full role score.",
     )
 
@@ -309,7 +309,7 @@ def test_frontend_preferred_match() -> None:
     )
 
     check(
-        result.location_score == 5.0,
+        result.location_score == result.weights_used["location"],
         "Bengaluru should receive location score.",
     )
 

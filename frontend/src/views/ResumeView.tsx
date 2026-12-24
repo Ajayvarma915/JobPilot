@@ -1,11 +1,11 @@
 import { EvidenceReviewPanel } from "./EvidenceReviewPanel";
 import { ResumeVersionsPanel } from "./ResumeVersionsPanel";
 import { type FormEvent } from "react";
-import { ArrowRight, CheckCircle2, Download, FileCheck2, FileText, Gauge, LoaderCircle, ShieldCheck, Target, WandSparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Download, FileCheck2, LoaderCircle, ShieldCheck, Target, WandSparkles } from "lucide-react";
 import { EmptyState, SectionHeading } from "../components";
 import { API_BASE } from "../config";
 import { categoryLabel, compactText } from "../lib";
-import { type EvidenceSelection, type GeneratedResume } from "../types";
+import { type EvidenceSelection, type GeneratedResume, type TrackedApplication } from "../types";
 
 function CoverageChip({
   label,
@@ -24,7 +24,7 @@ function CoverageChip({
 
   return (
     <div className={`rounded-xl border p-3 ${tones[tone]}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
+      <p className="text-xs font-medium opacity-80">
         {label}
       </p>
       <p className="mt-2 text-[12px] font-medium">
@@ -55,6 +55,8 @@ export function ResumeView({
   generationError,
   onSelect,
   onGenerate,
+  applications,
+  onPickJob,
 }: {
   jobTitle: string;
   setJobTitle: (value: string) => void;
@@ -76,40 +78,47 @@ export function ResumeView({
   generationError: string | null;
   onSelect: (event: FormEvent<HTMLFormElement>) => void;
   onGenerate: () => void;
+  applications: TrackedApplication[];
+  onPickJob: (jobId: number) => void;
 }) {
   return (
     <div className="space-y-6">
       <SectionHeading
-        eyebrow="Resume intelligence"
-        title="Tailor your resume"
-        description="Paste a real job description, identify its skills, and select evidence from your verified master resume."
+        title="Resume"
+        description="Tailored to one job, using only statements you have confirmed. Your wording is never rewritten."
       />
 
       <EvidenceReviewPanel />
 
-      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <form
           onSubmit={onSelect}
-          className="panel h-fit rounded-2xl p-5 sm:p-6"
+          className="panel h-fit rounded-2xl p-5"
         >
-          <div className="mb-5 flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl border border-blue-300/15 bg-blue-400/[0.08] text-blue-300">
-              <FileText size={18} />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                Job requirements
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Submit the job description to the local API.
-              </p>
-            </div>
-          </div>
+          <h3 className="text-[13px] font-medium text-slate-300">The job</h3>
+          {applications.length > 0 && (
+            <select
+              className="field mb-4 mt-3"
+              aria-label="Start from a tracked job"
+              value=""
+              onChange={(event) => {
+                if (event.target.value) onPickJob(Number(event.target.value));
+              }}
+            >
+              <option value="">Start from a tracked job…</option>
+              {applications.map((application) => (
+                <option key={application.id} value={application.job_id}>
+                  {application.job.title} · {application.job.company}
+                </option>
+              ))}
+            </select>
+          )}
 
-          <label className="mb-2 block text-xs font-medium text-slate-300">
+          <label htmlFor="resume-job-title" className="mb-2 block text-xs font-medium text-slate-300">
             Job title
           </label>
           <input
+            id="resume-job-title"
             className="field mb-4"
             value={jobTitle}
             onChange={(event) => setJobTitle(event.target.value)}
@@ -118,41 +127,31 @@ export function ResumeView({
             required
           />
 
-          <label className="mb-2 block text-xs font-medium text-slate-300">
+          <label htmlFor="resume-job-description" className="mb-2 block text-xs font-medium text-slate-300">
             Job description
           </label>
           <textarea
-            className="field mb-4 min-h-44 resize-y leading-5"
+            id="resume-job-description"
+            className="field mb-4 min-h-52 resize-y leading-5"
             value={jobDescription}
             onChange={(event) => setJobDescription(event.target.value)}
-            placeholder="Paste the complete job description, including qualifications and responsibilities..."
+            placeholder="Paste the complete job description, including qualifications and responsibilities…"
             minLength={20}
             maxLength={80000}
             required
           />
 
-          <label className="mb-2 block text-xs font-medium text-slate-300">
-            Required skills
-          </label>
-          <input
-            className="field mb-4"
-            value={requiredSkills}
-            onChange={(event) => setRequiredSkills(event.target.value)}
-            placeholder="JavaScript, React.js"
-          />
-          <p className="-mt-2 mb-4 text-xs text-slate-500">
-            Comma-separated skills explicitly required by the employer.
-          </p>
-
-          <label className="mb-2 block text-xs font-medium text-slate-300">
-            Preferred skills
-          </label>
-          <input
-            className="field mb-5"
-            value={preferredSkills}
-            onChange={(event) => setPreferredSkills(event.target.value)}
-            placeholder="Next.js, HTML, CSS"
-          />
+          <details className="mb-4" open={Boolean(requiredSkills || preferredSkills)}>
+            <summary className="cursor-pointer text-xs text-slate-400">Skills the job asks for (read from the posting when you start from a tracked job)</summary>
+            <label className="mt-3 block text-xs text-slate-400">
+              Required, comma separated
+              <input className="field mt-1.5" value={requiredSkills} onChange={(event) => setRequiredSkills(event.target.value)} placeholder="JavaScript, React" />
+            </label>
+            <label className="mt-3 block text-xs text-slate-400">
+              Preferred
+              <input className="field mt-1.5" value={preferredSkills} onChange={(event) => setPreferredSkills(event.target.value)} placeholder="Next.js, CSS" />
+            </label>
+          </details>
 
           {selectionError && (
             <div className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs leading-5 text-rose-200">
@@ -171,19 +170,36 @@ export function ResumeView({
               <Target size={15} />
             )}
             {selectionLoading
-              ? "Selecting evidence..."
-              : "Analyze & select evidence"}
+              ? "Checking"
+              : "Check my evidence"}
             {!selectionLoading && <ArrowRight size={15} />}
           </button>
         </form>
 
+        {!selection && !generated && !generationError ? (
+          <section className="panel rounded-2xl p-5" aria-label="How tailoring works">
+            <h3 className="section-title">How tailoring works</h3>
+            <ol className="mt-3 space-y-4">
+              {[
+                ["Pick a job", "Start from one you track, or paste a title and description."],
+                ["Check the evidence", "See which skills your confirmed statements cover, and which are missing."],
+                ["Generate", "Download a PDF or DOCX built only from what you confirmed."],
+              ].map(([title, text], index) => (
+                <li key={title} className="flex gap-3">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-mint-soft text-xs font-bold tabular-nums text-emerald-300" aria-hidden="true">{index + 1}</span>
+                  <span>
+                    <span className="block text-[13px] font-semibold text-slate-100">{title}</span>
+                    <span className="block text-[13px] leading-5 text-slate-500">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
         <div className="space-y-5">
           <div className="panel min-h-52 rounded-2xl p-5 sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl border border-violet-300/15 bg-violet-400/[0.08] text-violet-300">
-                  <Gauge size={18} />
-                </div>
                 <div>
                   <h3 className="text-sm font-semibold text-slate-100">
                     Requirement coverage
@@ -280,8 +296,8 @@ export function ResumeView({
             ) : (
               <EmptyState
                 icon={Target}
-                title="Ready when you are"
-                message="Submit a job description to see verified skill coverage, missing requirements, and the most relevant evidence."
+                title="No job chosen"
+                message="Choose a job to see which of its skills your confirmed statements cover."
               />
             )}
           </div>
@@ -318,7 +334,7 @@ export function ResumeView({
                 {selection.selected_evidence.map((item) => (
                   <div
                     key={item.evidence_id}
-                    className="rounded-xl border border-slate-700/50 bg-slate-950/30 p-3.5"
+                    className="rounded-xl border border-slate-700/50 bg-white/[0.02] p-3.5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -476,7 +492,7 @@ export function ResumeView({
                             }]
                           : []),
                       ].map((item) => (
-                        <div key={item.label} className="rounded-xl border border-slate-700/60 bg-slate-950/40 p-3">
+                        <div key={item.label} className="rounded-xl border border-slate-700/60 bg-white/[0.02] p-3">
                           <p className="text-xs text-slate-400">{item.label}</p>
                           <div className="mt-1 flex items-baseline gap-1">
                             <span className="text-xl font-semibold text-slate-100">{item.score}</span>
@@ -545,16 +561,17 @@ export function ResumeView({
                 <WandSparkles size={15} />
               )}
               {generationLoading
-                ? "Generating document..."
+                ? "Generating document…"
                 : "Generate tailored resume"}
               {!generationLoading && <ArrowRight size={15} />}
             </button>
 
             <p className="mt-3 text-center text-xs leading-4 text-slate-500">
-              The API revalidates evidence before creating the Word document.
+              Every line is checked against your confirmed statements before the document is made.
             </p>
           </div>
         </div>
+        )}
       </div>
 
       <ResumeVersionsPanel refreshKey={generated?.resume_filename ?? null} />

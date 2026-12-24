@@ -120,7 +120,17 @@ def _database_path() -> Path:
     return resolve_database_path()
 
 
+def _demo_private_dir() -> Path | None:
+    """The demo keeps its own (empty) place for Gmail files, so it can never read or delete yours."""
+    if os.getenv("JOBPILOT_DEMO") != "1":
+        return None
+    return Path(os.getenv("JOBPILOT_USER_DATA_DIR") or PROJECT_ROOT / "data" / "demo" / "user_data")
+
+
 def _client_secrets_path() -> Path:
+    demo = _demo_private_dir()
+    if demo:
+        return demo / "credentials" / "gmail_oauth_client.json"
     configured = os.getenv("JOBPILOT_GOOGLE_CLIENT_SECRETS")
     if configured:
         return Path(configured).expanduser().resolve()
@@ -128,6 +138,9 @@ def _client_secrets_path() -> Path:
 
 
 def _token_path() -> Path:
+    demo = _demo_private_dir()
+    if demo:
+        return demo / "tokens" / "gmail_token.json"
     configured = os.getenv("JOBPILOT_GMAIL_TOKEN_PATH")
     if configured:
         return Path(configured).expanduser().resolve()

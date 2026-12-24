@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.services.match_weights import load_match_weights
 
 
-CACHE_VERSION = "jobpilot-match-cache-v5"  # v5: reads "5 or more years", PhD alternatives and years in titles
+CACHE_VERSION = "jobpilot-match-cache-v9"  # v9: level III held at Review, short skill lists held back
 TABLE_NAME = "job_match_cache"
 
 _init_lock = threading.Lock()

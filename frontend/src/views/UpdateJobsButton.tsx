@@ -60,7 +60,7 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
   const running = status?.state === "running";
   return (
     <div className="flex flex-col items-start gap-1 sm:items-end">
-      <button className="primary-button" onClick={start} disabled={running} title="Read every company career page and the remote job boards, and close jobs that were taken down">
+      <button className="secondary-button" onClick={start} disabled={running} title="Read every company career page and the remote job boards, and close jobs that were taken down">
         {running ? <LoaderCircle size={14} className="loading-ring" /> : <CloudDownload size={14} />}
         {running ? `Updating: ${status?.current ?? "starting"}...` : "Update jobs now"}
       </button>
@@ -77,7 +77,9 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
         <p className="max-w-72 text-xs text-amber-200">The last update was stopped before it finished. What it had already saved is kept; press Update jobs now to run it again.</p>
       )}
       {!running && status && status.steps.length > 0 && (
-        <ul className="max-w-80 space-y-0.5 text-xs text-slate-400">
+        <details className="max-w-80 text-xs text-slate-500">
+          <summary className="cursor-pointer">Last update</summary>
+          <ul className="mt-1 space-y-0.5 text-slate-400">
           {status.steps.map((step) => (
             <li key={step.name} className={step.state === "failed" ? "text-amber-200" : ""}>
               <span className="font-semibold">{step.name}:</span>{" "}
@@ -85,7 +87,8 @@ export function UpdateJobsButton({ onFinished }: { onFinished: () => void }) {
               {step.state === "failed" && step.summary.length > 0 && step.error ? ` (${step.error})` : ""}
             </li>
           ))}
-        </ul>
+          </ul>
+        </details>
       )}
       {error && <p className="text-xs text-rose-300">{error}</p>}
     </div>

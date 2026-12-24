@@ -320,6 +320,19 @@ def filter_software_jobs(
     return accepted, rejected
 
 
+# Spellings of one city, so "Bangalore, India" matches a "Bengaluru" target.
+CITY_SPELLINGS = {
+    "bangalore": "bengaluru", "gurgaon": "gurugram", "cochin": "kochi", "trivandrum": "thiruvananthapuram",
+    "mysore": "mysuru", "vizag": "visakhapatnam", "bombay": "mumbai", "madras": "chennai", "calcutta": "kolkata",
+}
+_CITY_SPELLING_RE = re.compile(r"\b(" + "|".join(CITY_SPELLINGS) + r")\b")
+
+
+def canonical_places(text: str | None) -> str:
+    """Lower-cased place text with each city under one spelling."""
+    return _CITY_SPELLING_RE.sub(lambda match: CITY_SPELLINGS[match.group(1)], str(text or "").lower())
+
+
 INDIA_CITY_ALIASES = {
     "hyderabad", "bengaluru", "bangalore", "chennai", "pune", "mumbai",
     "gurugram", "gurgaon", "noida", "new delhi", "delhi", "kochi",

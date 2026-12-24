@@ -1,7 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+import os
+from dataclasses import dataclass, fields
+from datetime import date
+from pathlib import Path
 from typing import Tuple
+
+from app.config import DATA_DIR, USER_DATA_DIR
 
 
 @dataclass(frozen=True)
@@ -32,128 +38,54 @@ class CandidateProfile:
     internship_experience: bool
 
 
-CANDIDATE_PROFILE = CandidateProfile(
-    education=(
-        "BTech - Internet of Things (IoT)",
-        "KL University",
-    ),
+# Your facts live in a private file, not in the code: data/candidate.json (never committed).
+# data/candidate.example.json shows the shape, with an invented person; the demo and the tests use it.
+# An imported master resume replaces the skills and education read from this file.
+CANDIDATE_FILE_ENV = "JOBPILOT_CANDIDATE_FILE"
+EXAMPLE_CANDIDATE_FILE = DATA_DIR / "candidate.example.json"
 
-    degrees=(
-        "BTech",
-    ),
+_LIST_FIELDS = tuple(f.name for f in fields(CandidateProfile) if f.name not in ("years_of_experience", "internship_experience"))
 
-    technical_skills=(
-        "Java",
-        "Python",
-        "Data Structures and Algorithms",
-        "Object Oriented Programming",
-        "HTML",
-        "CSS",
-        "JavaScript",
-        "Git",
-        "GitHub",
-        "React.js",
-        "Tailwind CSS",
-        "Next.js",
-        "Chart.js",
-        "Firebase",
-        "Auth.js",
-        "PyWhatKit",
-        "NLP",
-        "Machine Learning",
-    ),
 
-    programming_languages=(
-        "Java",
-        "Python",
-        "JavaScript",
-    ),
+def candidate_file() -> Path:
+    configured = os.getenv(CANDIDATE_FILE_ENV)
+    if configured:
+        return Path(configured).expanduser()
+    if os.getenv("JOBPILOT_DEMO") == "1":
+        return EXAMPLE_CANDIDATE_FILE
+    return USER_DATA_DIR / "candidate.json"
 
-    frontend_skills=(
-        "HTML",
-        "CSS",
-        "JavaScript",
-        "React.js",
-        "Tailwind CSS",
-        "Next.js",
-        "Chart.js",
-    ),
 
-    frameworks=(
-        "React.js",
-        "Next.js",
-        "Tailwind CSS",
-        "Auth.js",
-    ),
+def _read() -> dict:
+    try:
+        data = json.loads(candidate_file().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}  # a new install: nothing is assumed about you until you add the file or a resume
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{candidate_file().name} could not be read: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{candidate_file().name} must hold one JSON object.")
+    return data
 
-    tools=(
-        "Git",
-        "GitHub",
-        "Firebase",
-        "Chart.js",
-        "PyWhatKit",
-    ),
 
-    concepts=(
-        "Data Structures and Algorithms",
-        "Object Oriented Programming",
-        "NLP",
-        "Machine Learning",
-        "Authentication",
-        "Session Management",
-        "CRUD",
-    ),
+def load_candidate_profile() -> CandidateProfile:
+    data = _read()
+    values = {name: tuple(str(item) for item in data.get(name) or ()) for name in _LIST_FIELDS}
+    values["target_role_families"] = values["target_role_families"] or ("software_engineering", "frontend", "full_stack")
+    values["target_seniority"] = values["target_seniority"] or ("entry", "mid")
+    return CandidateProfile(**values, years_of_experience=0.0, internship_experience=bool(data.get("internship_experience")))
 
-    project_skills=(
-        "React.js",
-        "Next.js",
-        "JavaScript",
-        "Python",
-        "Firebase",
-        "Auth.js",
-        "Chart.js",
-        "NLP",
-        "Machine Learning",
-        "HTML",
-        "CSS",
-    ),
 
-    internship_skills=(
-        "HTML",
-        "CSS",
-        "JavaScript",
-        "Frontend Development",
-    ),
+def experience_started() -> date | None:
+    """The day your first job began, from JOBPILOT_EXPERIENCE_STARTED or the candidate file."""
+    value = os.getenv("JOBPILOT_EXPERIENCE_STARTED") or _read().get("experience_started")
+    try:
+        return date.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
 
-    certifications=(
-        "AWS Cloud Practitioner",
-        "Python - HackerRank",
-        "Microsoft Azure Fundamentals (AZ900)",
-        "React (Basic) - HackerRank",
-        "Java - HackerRank",
-        "Programming in Java - NPTEL",
-    ),
 
-    target_role_families=(
-        "software_engineering",
-        "frontend",
-        "full_stack",
-    ),
-
-    target_seniority=(
-        "entry",
-        "mid",
-    ),
-
-    target_locations=(
-        "Hyderabad, Telangana, India",
-        "Bengaluru, Karnataka, India",
-    ),
-
-    years_of_experience=0.0,
-
-    internship_experience=True,
-)
+CANDIDATE_PROFILE = load_candidate_profile()
 
 
 def get_candidate_profile() -> CandidateProfile:

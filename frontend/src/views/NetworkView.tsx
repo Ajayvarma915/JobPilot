@@ -1,3 +1,4 @@
+import { Drawer } from "../components/ui/drawer";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LoaderCircle, Mail, Plus, Trash2, Users } from "lucide-react";
 import { EmptyState, SectionHeading } from "../components";
@@ -53,6 +54,7 @@ export function NetworkView() {
   const [reloadToken, setReloadToken] = useState(0);
   const [tracked, setTracked] = useState<TrackedJob[]>([]);
   const [forJob, setForJob] = useState("");
+  const [adding, setAdding] = useState(false);
 
   const reload = useCallback(() => setReloadToken((value) => value + 1), []);
 
@@ -106,6 +108,7 @@ export function NetworkView() {
         }
         setForm(EMPTY);
         setForJob("");
+        setAdding(false);
         reload();
       })
       .catch((caught: unknown) => setError(errorText(caught)))
@@ -122,20 +125,27 @@ export function NetworkView() {
       .then(() => setDrafts((current) => ({ ...current, [contact.id]: { ...draft, status: "sent_by_user" } })))
       .catch((caught: unknown) => setError(errorText(caught)));
 
-  const remove = (contact: Contact) =>
+  const remove = (contact: Contact) => {
+    if (!window.confirm(`Delete ${contact.name} and the notes and drafts saved for them?`)) return;
     apiRequest(`/api/contacts/${contact.id}`, { method: "DELETE" })
       .then(reload)
       .catch((caught: unknown) => setError(errorText(caught)));
+  };
 
   return (
     <div className="space-y-6">
       <SectionHeading
-        eyebrow="Network"
-        title="Recruiters and referrals"
-        description="Keep track of the people who can help. JobPilot can draft a message from your verified facts, but it never sends anything: you copy it, edit it and send it yourself."
+        title="Contacts"
+        description="People who can refer you. JobPilot drafts a message; you edit and send it yourself."
+        right={
+          <button type="button" className="primary-button" onClick={() => setAdding(true)} aria-haspopup="dialog">
+            <Plus size={14} /> Add contact
+          </button>
+        }
       />
 
-      <form onSubmit={addContact} className="panel grid gap-3 rounded-2xl p-4 sm:grid-cols-2 sm:p-5">
+      <Drawer open={adding} onClose={() => setAdding(false)} title="Add contact">
+      <form onSubmit={addContact} className="grid gap-3 sm:grid-cols-2">
         <input className="field" placeholder="Name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
         <select className="field" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })} aria-label="Kind">
           <option value="recruiter">Recruiter</option>
@@ -162,15 +172,19 @@ export function NetworkView() {
         <div className="sm:col-span-2">
           <button className="primary-button" type="submit" disabled={saving || !form.name.trim()}>
             {saving ? <LoaderCircle size={14} className="loading-ring" /> : <Plus size={14} />}
-            Add contact
+            Save contact
           </button>
+          {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
         </div>
       </form>
+      </Drawer>
 
       {error && <p className="text-xs text-rose-300">{error}</p>}
 
       {contacts && contacts.length === 0 && (
-        <EmptyState icon={Users} title="No contacts yet" message="Add a recruiter or someone who can refer you above." />
+        <div className="panel rounded-2xl">
+          <EmptyState icon={Users} title="No contacts yet" message="Add a recruiter or someone who can refer you, and JobPilot can draft the message." />
+        </div>
       )}
 
       {contacts?.map((contact) => {
@@ -213,7 +227,7 @@ export function NetworkView() {
                 <button className="secondary-button !px-3 !py-2" onClick={() => void draftFor(contact)}>
                   <Mail size={13} /> Draft message
                 </button>
-                <button className="secondary-button !px-3 !py-2" onClick={() => void remove(contact)} aria-label={`Delete ${contact.name}`}>
+                <button className="secondary-button !px-3 !py-2" onClick={() => remove(contact)} aria-label={`Delete ${contact.name}`}>
                   <Trash2 size={13} />
                 </button>
               </div>

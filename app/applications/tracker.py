@@ -969,7 +969,7 @@ def _assess_readiness(
             "detail": (
                 f"Selected file: {resume_filename}."
                 if resume_exists
-                else "Generate and select a tailored PDF or DOCX from Resume Studio."
+                else "Generate and select a tailored PDF or DOCX on the Resume screen."
             ),
         },
         {

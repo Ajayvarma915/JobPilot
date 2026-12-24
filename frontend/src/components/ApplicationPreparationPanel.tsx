@@ -311,10 +311,10 @@ export default function ApplicationPreparationPanel({
       <button
         type="button"
         onClick={toggleOpen}
-        className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-300/15 bg-blue-400/[0.04] px-3.5 py-3 text-left hover:bg-blue-400/[0.07]"
+        className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-surface px-3.5 py-2.5 text-left hover:bg-slate-900"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 text-xs font-semibold text-blue-100">
+        <span className="flex items-center gap-2 text-[13px] font-medium text-slate-100">
           <ClipboardCheck size={14} /> Prepare application
           {preparation?.prepared && <span className="rounded-full border border-emerald-400/20 px-2 py-0.5 text-xs text-emerald-300">Profile ready</span>}
         </span>
@@ -341,7 +341,7 @@ export default function ApplicationPreparationPanel({
           </div>
 
           {loading && (
-            <div className="flex items-center gap-2 py-4 text-xs text-slate-400"><LoaderCircle size={14} className="loading-ring" /> Loading preparation details...</div>
+            <div className="flex items-center gap-2 py-4 text-xs text-slate-400"><LoaderCircle size={14} className="loading-ring" /> Loading preparation details…</div>
           )}
           {!loading && error && <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs text-rose-200">{error}</p>}
           {!loading && preparation && (
@@ -389,7 +389,7 @@ export default function ApplicationPreparationPanel({
                     </a>
                   )}
                 </div>
-                {preparation.resume_options.length === 0 && <p className="mt-1 text-xs text-amber-200">No generated resume found. Use Tailor resume to open Resume Studio.</p>}
+                {preparation.resume_options.length === 0 && <p className="mt-1 text-xs text-amber-200">No generated resume found. Use Tailor resume to make one.</p>}
               </div>
 
               <div>
@@ -440,7 +440,7 @@ export default function ApplicationPreparationPanel({
                     </div>
                     <span className={`rounded-full border px-2.5 py-1 text-xs ${readiness.ready ? "border-emerald-400/20 text-emerald-300" : "border-amber-300/20 text-amber-200"}`}>{readiness.ready ? "Checklist complete" : "Review required"}</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.round((readiness.completed_checks / Math.max(readiness.total_checks, 1)) * 100)}%` }} /></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{ width: `${Math.round((readiness.completed_checks / Math.max(readiness.total_checks, 1)) * 100)}%` }} /></div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {reviewItems.map((item) => (
                       <label key={item.key} className="flex cursor-pointer items-start gap-2 rounded-lg bg-slate-900/50 p-2.5 text-xs text-slate-300">

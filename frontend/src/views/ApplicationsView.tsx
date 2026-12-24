@@ -1,42 +1,84 @@
 import { useState } from "react";
-import { motion } from "motion/react";
-import { Building2, CheckCircle2, CalendarDays, ClipboardList, Clock3, ExternalLink, LoaderCircle, MapPin, Plus, RefreshCw, Save, Search, Trash2, Zap } from "lucide-react";
+import { CheckCircle2, ExternalLink, KanbanSquare, List, LoaderCircle, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
 import ApplicationPreparationPanel from "../components/ApplicationPreparationPanel";
 import { ApplicationHistory } from "./ApplicationHistory";
 import { InterviewPrep } from "./InterviewPrep";
 import { EmptyState, SectionHeading } from "../components";
+import { CompanyTile } from "../components/ui/company-tile";
+import { Drawer } from "../components/ui/drawer";
+import { cn } from "../lib/cn";
 import { apiRequest, daysWithoutReply, errorText, formatNumber } from "../lib";
+import { formatDay } from "../lib/format";
 import { APPLICATION_STATUSES, type ApplicationStats, type ApplicationStatus, type ApplicationUpdatePayload, type TrackedApplication } from "../types";
+
+const UNSENT: ApplicationStatus[] = ["saved", "preparing", "ready_to_apply"];
 
 // The stage order of the list, and what to do at each stage.
 const STAGE_ORDER: Record<ApplicationStatus, number> = {
   ready_to_apply: 0, preparing: 1, saved: 2, applied: 3, assessment: 4, interview: 5, offer: 6, rejected: 7, withdrawn: 8,
 };
 const STATUS_HINT: Record<ApplicationStatus, string> = {
-  saved: "Next: tailor your resume for this job, then apply on the company's page.",
-  preparing: "Next: finish your resume, then apply on the company's page.",
-  ready_to_apply: "Next: apply on the company's page and upload your resume. Gmail marks it Applied when the confirmation email arrives.",
-  applied: "Waiting for a reply. Gmail updates this on its own when the company writes back.",
+  saved: "Tailor your resume for this job, then apply on the company's page.",
+  preparing: "Finish your resume, then apply on the company's page.",
+  ready_to_apply: "Apply on the company's page and upload your resume. Your inbox marks it Applied when the confirmation arrives.",
+  applied: "Waiting for a reply. This updates on its own when the company writes back.",
   assessment: "An assessment is waiting. Finish it before the deadline in the email.",
-  interview: "Interview stage. Prepare below, and note the date in Follow-up date.",
+  interview: "Interview stage. Prepare below and note the date in Follow-up date.",
   offer: "You have an offer. Read it carefully before you answer.",
-  rejected: "Closed. You can keep it for your records or remove it.",
+  rejected: "Closed. Keep it for your records or remove it.",
   withdrawn: "You withdrew this application.",
 };
+const STATUS_DOT: Record<ApplicationStatus, string> = {
+  saved: "bg-slate-500", preparing: "bg-slate-400", ready_to_apply: "bg-blue-400", applied: "bg-blue-400",
+  assessment: "bg-amber-300", interview: "bg-amber-300", offer: "bg-emerald-400", rejected: "bg-rose-400", withdrawn: "bg-slate-600",
+};
+const COLUMNS: Array<{ title: string; statuses: ApplicationStatus[]; empty: string; tone: string }> = [
+  { title: "To apply", statuses: ["ready_to_apply", "preparing", "saved"], empty: "Track a job to start here.", tone: "bg-ink" },
+  { title: "Applied", statuses: ["applied"], empty: "Sent applications wait here for a reply.", tone: "bg-blue-400" },
+  { title: "In progress", statuses: ["assessment", "interview", "offer"], empty: "Assessments, interviews and offers.", tone: "bg-bar" },
+  { title: "Closed", statuses: ["rejected", "withdrawn"], empty: "Nothing closed.", tone: "bg-slate-700" },
+];
+const STEPS: Array<{ label: string; statuses: ApplicationStatus[] }> = [
+  { label: "Saved", statuses: ["saved", "preparing", "ready_to_apply"] },
+  { label: "Applied", statuses: ["applied"] },
+  { label: "Assessment", statuses: ["assessment"] },
+  { label: "Interview", statuses: ["interview"] },
+  { label: "Offer", statuses: ["offer"] },
+];
 
-function ApplicationCard({
+// Where this application stands on the way from saved to offer.
+function Stages({ status }: { status: ApplicationStatus }) {
+  const at = STEPS.findIndex((step) => step.statuses.includes(status));
+  if (at < 0) return <p className="mt-4 text-[13px] font-semibold text-rose-300">{status === "rejected" ? "Closed: not selected" : "Closed: withdrawn"}</p>;
+  return (
+    <ol className="mt-4 grid grid-cols-5 gap-1" aria-label="Application stage">
+      {STEPS.map((step, index) => (
+        <li key={step.label} aria-current={index === at ? "step" : undefined}>
+          <span className={cn("block h-1.5 rounded-full", index <= at ? "bg-bar" : "bg-surface")} aria-hidden="true" />
+          <span className={cn("mt-1.5 block truncate text-xs", index === at ? "font-semibold text-slate-100" : "text-slate-500")}>{step.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const statusLabel = (status: ApplicationStatus) => APPLICATION_STATUSES.find((item) => item.value === status)?.label ?? status;
+const dateLine = (application: TrackedApplication) => (application.applied_at ? `Applied ${formatDay(application.applied_at)}` : `Added ${formatDay(application.created_at)}`);
+
+type UpdateApplication = (applicationId: number, update: ApplicationUpdatePayload) => Promise<TrackedApplication>;
+
+function ApplicationDetail({
   application,
   onUpdate,
   onTailorResume,
   onRefresh,
+  onRemoved,
 }: {
   application: TrackedApplication;
-  onUpdate: (
-    applicationId: number,
-    update: ApplicationUpdatePayload,
-  ) => Promise<TrackedApplication>;
+  onUpdate: UpdateApplication;
   onTailorResume: (jobId: number) => Promise<void>;
   onRefresh: () => void;
+  onRemoved: () => void;
 }) {
   const [draftStatus, setDraftStatus] = useState<ApplicationStatus>(application.status);
   const [notes, setNotes] = useState(application.notes ?? "");
@@ -55,6 +97,7 @@ function ApplicationCard({
     setSaveError(null);
     try {
       await apiRequest(`/api/applications/${application.id}`, { method: "DELETE" });
+      onRemoved();
       onRefresh();
     } catch (error) {
       setSaveError(errorText(error));
@@ -67,7 +110,6 @@ function ApplicationCard({
     setSaving(true);
     setSaveError(null);
     setSavedMessage(false);
-
     try {
       const updated = await onUpdate(application.id, {
         status: draftStatus,
@@ -87,131 +129,74 @@ function ApplicationCard({
     }
   };
 
-  const statusLabel =
-    APPLICATION_STATUSES.find((item) => item.value === application.status)?.label ??
-    application.status;
+  const quiet = daysWithoutReply(application);
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="panel rounded-2xl p-4 sm:p-5"
-    >
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-700/60 bg-slate-800/60 text-slate-300">
-            <Building2 size={18} />
-          </div>
+    <article>
+      <header className="border-b border-slate-800 pb-4">
+        <div className="flex items-start gap-4">
+          <CompanyTile name={application.job.company} size={52} />
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold text-slate-100">
-              {application.job.title}
-            </h3>
-            <p className="mt-1 text-xs text-slate-400">
-              {application.job.company}
+            <h2 className="font-display text-2xl font-bold leading-7 text-slate-100">{application.job.title}</h2>
+            <p className="mt-1 text-[13px] text-slate-300">
+              {[application.job.company, application.job.location, dateLine(application), application.job.source === "email_application" ? "added from your email" : ""].filter(Boolean).join(" · ")}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-              {application.job.location && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={11} /> {application.job.location}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1">
-                <Clock3 size={11} />
-                {application.applied_at
-                  ? `Applied ${new Date(application.applied_at).toLocaleDateString()}`
-                  : `Added ${new Date(application.created_at).toLocaleDateString()}`}
-              </span>
-              <span className="rounded-full border border-slate-700 px-2 py-0.5">
-                {statusLabel}
-              </span>
-              {application.job.source === "email_application" && (
-                <span className="rounded-full border border-sky-400/30 px-2 py-0.5 text-sky-200">Added from your email</span>
-              )}
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-400">{STATUS_HINT[application.status]}</p>
-            {daysWithoutReply(application) !== null && (
-              <p className="mt-1.5 rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-xs leading-5 text-amber-100">
-                No reply for {daysWithoutReply(application)} days. A short, polite follow-up to the recruiter is normal now; Contacts can draft one.
-              </p>
-            )}
           </div>
         </div>
-        <a
-          className="secondary-button shrink-0 !px-3 !py-2"
-          href={application.job.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {application.job.source === "email_application" ? "Open the email" : "Open job page"} <ExternalLink size={13} />
-        </a>
-      </div>
+        <Stages status={application.status} />
+      </header>
+      <a className="secondary-button mt-3" href={application.job.url} target="_blank" rel="noreferrer">
+        {application.job.source === "email_application" ? "Open the email" : "Open job page"} <ExternalLink size={13} />
+      </a>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="block text-xs font-medium text-slate-400">
-          Application status
-          <select
-            className="field mt-1.5"
-            value={draftStatus}
-            onChange={(event) => setDraftStatus(event.target.value as ApplicationStatus)}
-          >
-            {APPLICATION_STATUSES.map((item) => (
-              <option key={item.value} value={item.value}>{item.label}</option>
-            ))}
+      {application.job.is_active === false && (
+        <p role="note" className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-[13px] leading-5 text-amber-100">
+          {UNSENT.includes(application.status)
+            ? "This posting is no longer on the employer's job list, so there is nothing to apply to."
+            : "This posting is no longer on the employer's job list. The role may be filled or paused; your application can still be under review."}
+        </p>
+      )}
+      <p className="mt-4 text-[13px] leading-5 text-slate-300">
+        {application.job.is_active === false && UNSENT.includes(application.status) ? "Remove it from your list, or mark it withdrawn." : STATUS_HINT[application.status]}
+      </p>
+      {quiet !== null && (
+        <p className="mt-2 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-[13px] leading-5 text-amber-100">
+          No reply for {quiet} days. A short, polite follow-up to the recruiter is normal now; Contacts can draft one.
+        </p>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block text-xs text-slate-400">
+          Status
+          <select className="field mt-1.5" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value as ApplicationStatus)}>
+            {APPLICATION_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
-        <label className="block text-xs font-medium text-slate-400">
+        <label className="block text-xs text-slate-400">
           Follow-up date
-          <input
-            className="field mt-1.5"
-            type="date"
-            value={followUpDate}
-            onChange={(event) => setFollowUpDate(event.target.value)}
-          />
+          <input className="field mt-1.5" type="date" value={followUpDate} onChange={(event) => setFollowUpDate(event.target.value)} />
         </label>
-        <label className="block text-xs font-medium text-slate-400 sm:col-span-2">
+        <label className="block text-xs text-slate-400 sm:col-span-2">
           Next action
-          <input
-            className="field mt-1.5"
-            placeholder="e.g. Review job requirements, follow up with recruiter"
-            maxLength={500}
-            value={nextAction}
-            onChange={(event) => setNextAction(event.target.value)}
-          />
+          <input className="field mt-1.5" placeholder="Follow up with the recruiter" maxLength={500} value={nextAction} onChange={(event) => setNextAction(event.target.value)} />
+        </label>
+        <label className="block text-xs text-slate-400 sm:col-span-2">
+          Notes
+          <textarea className="field mt-1.5 resize-y" placeholder="Interview notes, referral contact, assessment details" maxLength={5000} value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} />
         </label>
       </div>
 
-      <label className="mt-3 block text-xs font-medium text-slate-400">
-        Notes
-        <textarea
-          className="field mt-1.5 min-h-20 resize-y"
-          placeholder="Interview notes, referral contact, assessment details..."
-          maxLength={5000}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          rows={2}
-        />
-      </label>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/40 pt-3">
-        <div className="min-w-0 text-xs">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <button className="secondary-button" onClick={() => void handleUntrack()} disabled={removing} title="Remove this from your pipeline. The job listing itself stays.">
+          {removing ? <LoaderCircle size={13} className="loading-ring" /> : <Trash2 size={13} />}
+          {removing ? "Removing…" : "Untrack"}
+        </button>
+        <div className="flex items-center gap-3 text-xs" role="status">
           {saveError && <span className="text-rose-300">{saveError}</span>}
-          {!saveError && savedMessage && (
-            <span className="inline-flex items-center gap-1 text-emerald-300">
-              <CheckCircle2 size={12} /> Changes saved
-            </span>
-          )}
-          {!saveError && !savedMessage && (
-            <span className="text-slate-600">Save changes to persist your status and notes.</span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="secondary-button !px-3 !py-2" onClick={() => void handleUntrack()} disabled={removing} title="Remove this from your pipeline. The job listing itself stays.">
-            {removing ? <LoaderCircle size={13} className="loading-ring" /> : <Trash2 size={13} />}
-            {removing ? "Removing..." : "Untrack"}
-          </button>
-          <button className="primary-button !px-3 !py-2" onClick={() => void handleSave()} disabled={saving}>
+          {!saveError && savedMessage && <span className="inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 size={12} /> Saved</span>}
+          <button className="primary-button" onClick={() => void handleSave()} disabled={saving}>
             {saving ? <LoaderCircle size={13} className="loading-ring" /> : <Save size={13} />}
-            {saving ? "Saving..." : "Save changes"}
+            {saving ? "Saving…" : "Save changes"}
           </button>
         </div>
       </div>
@@ -224,10 +209,18 @@ function ApplicationCard({
         onTailorResume={onTailorResume}
         onRefresh={onRefresh}
       />
-
       <ApplicationHistory applicationId={application.id} status={application.status} />
       {["assessment", "interview", "offer"].includes(application.status) && <InterviewPrep applicationId={application.id} />}
-    </motion.article>
+    </article>
+  );
+}
+
+function StatusTag({ status }: { status: ApplicationStatus }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-400">
+      <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[status])} />
+      {statusLabel(status)}
+    </span>
   );
 }
 
@@ -241,6 +234,8 @@ export function ApplicationsView({
   setSearch,
   statusFilter,
   setStatusFilter,
+  openId,
+  onOpen,
   onRefresh,
   onUpdate,
   onDiscoverJobs,
@@ -255,122 +250,152 @@ export function ApplicationsView({
   setSearch: (value: string) => void;
   statusFilter: ApplicationStatus | "all";
   setStatusFilter: (value: ApplicationStatus | "all") => void;
+  openId: number | null;
+  onOpen: (id: number | null) => void;
   onRefresh: () => void;
-  onUpdate: (
-    applicationId: number,
-    update: ApplicationUpdatePayload,
-  ) => Promise<TrackedApplication>;
+  onUpdate: UpdateApplication;
   onDiscoverJobs: () => void;
   onTailorResume: (jobId: number) => Promise<void>;
 }) {
+  const [layout, setLayout] = useState<"board" | "list">("board");
+  const needle = search.trim().toLowerCase();
   // The ones that need you come first; closed ones go last.
-  const visibleApplications = applications
-    .filter((application) => {
-      const matchesStatus = statusFilter === "all" || application.status === statusFilter;
-      const searchText = `${application.job.title} ${application.job.company} ${application.notes ?? ""}`.toLowerCase();
-      const matchesSearch = !search.trim() || searchText.includes(search.trim().toLowerCase());
-      return matchesStatus && matchesSearch;
-    })
+  const matching = applications
+    .filter((item) => !needle || `${item.job.title} ${item.job.company} ${item.notes ?? ""}`.toLowerCase().includes(needle))
     .sort((a, b) => STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.updated_at.localeCompare(a.updated_at));
+  const listed = matching.filter((item) => statusFilter === "all" || item.status === statusFilter);
+  const open = applications.find((item) => item.id === openId) ?? null;
 
-  const metricCards = [
-    { label: "Tracked", value: stats?.total ?? total, note: "Jobs in your pipeline", icon: ClipboardList },
-    { label: "Needs action", value: stats?.needs_action ?? 0, note: "Saved or being prepared", icon: Zap },
-    { label: "Applied", value: stats?.by_status.applied ?? 0, note: "Submitted applications", icon: CheckCircle2 },
-    { label: "Interviews", value: stats?.by_status.interview ?? 0, note: "Interview stage", icon: CalendarDays },
-  ];
+  const count = (status: ApplicationStatus) => stats?.by_status[status] ?? 0;
+  const sent = count("applied") + count("assessment") + count("interview") + count("offer") + count("rejected");
+  const replied = sent - count("applied");
+  const summary = `${formatNumber(stats?.total ?? total)} tracked · ${sent} sent · ${sent ? `${Math.round((replied / sent) * 100)}% replied` : "no replies yet"}`;
+
+  const card = (application: TrackedApplication, showStatus: boolean) => {
+    const quiet = daysWithoutReply(application);
+    return (
+      <li key={application.id}>
+        <button type="button" onClick={() => onOpen(application.id)} className="panel panel-hover block w-full rounded-xl p-3 text-left">
+          <span className="flex items-start gap-3">
+            <CompanyTile name={application.job.company} size={32} />
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 text-[13px] font-semibold leading-5 text-slate-100">{application.job.title}</span>
+              <span className="block truncate text-xs text-slate-500">{application.job.company}</span>
+            </span>
+          </span>
+          <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>{dateLine(application)}</span>
+            {showStatus && <StatusTag status={application.status} />}
+            {quiet !== null && <span className="font-medium text-amber-200">No reply · {quiet} days</span>}
+            {application.job.is_active === false && <span className="chip chip-miss">Posting closed</span>}
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <SectionHeading
-        eyebrow="Application pipeline"
-        title="Track your applications"
-        description="Keep each opportunity organized from saved job to interview and outcome. JobPilot records progress; it does not submit applications automatically."
+        title="Applications"
+        description={summary}
         right={
           <div className="flex flex-wrap gap-2">
-            <button className="secondary-button" onClick={onRefresh} disabled={loading}>
-              <RefreshCw size={14} className={loading ? "loading-ring" : ""} /> Refresh
+            <button className="icon-button" onClick={onRefresh} disabled={loading} aria-label="Refresh applications" title="Refresh">
+              <RefreshCw size={14} className={loading ? "loading-ring" : ""} />
             </button>
             <button className="primary-button" onClick={onDiscoverJobs}>
-              <Plus size={14} /> Discover jobs
+              <Plus size={14} /> Find jobs
             </button>
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {metricCards.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <div key={metric.label} className="panel rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-medium text-slate-400">{metric.label}</p>
-                <div className="grid h-8 w-8 place-items-center rounded-xl border border-slate-700/60 bg-slate-800/70 text-blue-300">
-                  <Icon size={15} />
-                </div>
-              </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight text-slate-100">{formatNumber(metric.value)}</p>
-              <p className="mt-1 text-xs text-slate-500">{metric.note}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="panel rounded-2xl p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_240px]">
-          <label className="relative block">
-            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input className="field !pl-10" placeholder="Search company, role, or notes..." value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search applications" />
-          </label>
-          <select className="field" aria-label="Filter applications by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | "all")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative block min-w-0 flex-1 sm:max-w-xs">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input className="field !pl-9" placeholder="Company, role or note" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search applications" />
+        </label>
+        {layout === "list" && (
+          <select className="field !w-auto" aria-label="Filter applications by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | "all")}>
             <option value="all">All statuses</option>
             {APPLICATION_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>{formatNumber(visibleApplications.length)} shown · {formatNumber(total)} tracked in total</span>
-          {total > applications.length && <span>Showing the 100 most recently updated records.</span>}
-        </div>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-4 text-[12px] text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="panel flex min-h-56 items-center justify-center rounded-2xl">
-          <div className="flex items-center gap-3 text-sm text-slate-400">
-            <LoaderCircle className="loading-ring" size={18} /> Loading your applications...
-          </div>
-        </div>
-      ) : visibleApplications.length === 0 ? (
-        <div className="panel rounded-2xl">
-          <EmptyState
-            icon={ClipboardList}
-            title={applications.length === 0 ? "Your pipeline is ready" : "No matching applications"}
-            message={applications.length === 0 ? "Save a job from Discover Jobs to start tracking your progress, follow-ups, assessments and interviews." : "Try a different search or status filter."}
-          />
-          {applications.length === 0 && (
-            <div className="pb-5 text-center">
-              <button className="primary-button" onClick={onDiscoverJobs}><Plus size={14} /> Discover jobs</button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {visibleApplications.map((application) => (
-            <ApplicationCard
-              key={`${application.id}-${application.updated_at}`}
-              application={application}
-              onUpdate={onUpdate}
-              onTailorResume={onTailorResume}
-              onRefresh={onRefresh}
-            />
+        )}
+        <div className="ml-auto flex items-center gap-1 rounded-lg border border-white/10 p-0.5">
+          {([["board", "Board view", KanbanSquare], ["list", "List view", List]] as const).map(([value, label, Icon]) => (
+            <button key={value} type="button" aria-pressed={layout === value} aria-label={label} title={label} onClick={() => setLayout(value)} className={cn("grid h-7 w-8 place-items-center rounded-md", layout === value ? "bg-ink text-[#fff]" : "text-slate-500 hover:text-slate-100")}>
+              <Icon size={14} />
+            </button>
           ))}
         </div>
+      </div>
+      {total > applications.length && <p className="text-xs text-slate-500">Showing the 100 most recently updated records.</p>}
+
+      {error && <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[13px] text-rose-200">{error}</p>}
+
+      {loading && applications.length === 0 ? (
+        <div className="panel flex min-h-56 items-center justify-center gap-3 rounded-2xl text-sm text-slate-400">
+          <LoaderCircle className="loading-ring" size={16} /> Loading your applications…
+        </div>
+      ) : applications.length === 0 ? (
+        <div className="panel rounded-2xl pb-6 text-center">
+          <EmptyState icon={KanbanSquare} title="No applications yet" message="Track a job to follow its status, follow-ups, assessments and interviews here." />
+          <button className="primary-button" onClick={onDiscoverJobs}><Plus size={14} /> Find jobs</button>
+        </div>
+      ) : layout === "board" ? (
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {COLUMNS.map((column) => {
+            const items = matching.filter((item) => column.statuses.includes(item.status));
+            return (
+              <section key={column.title} aria-label={column.title} className="min-w-0 rounded-xl bg-slate-800/50 p-2">
+                <h2 className="mb-2 flex items-center gap-2 px-1.5 py-1 text-[13px] font-semibold text-slate-100">
+                  <span className={cn("h-2 w-2 rounded-full", column.tone)} aria-hidden="true" />
+                  {column.title}
+                  <span className="ml-auto tabular-nums text-slate-500">{items.length}</span>
+                </h2>
+                {items.length === 0 ? (
+                  <p className="p-3 text-xs leading-5 text-slate-500">{column.empty}</p>
+                ) : (
+                  <ul className="space-y-2">{items.map((item) => card(item, column.statuses.length > 1))}</ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : listed.length === 0 ? (
+        <div className="panel rounded-2xl">
+          <EmptyState icon={Search} title="No matching applications" message="Try a different search or status." />
+        </div>
+      ) : (
+        <ul className="panel divide-y divide-slate-800 overflow-hidden rounded-2xl">
+          {listed.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onOpen(item.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-white/[0.03] sm:grid-cols-[minmax(0,1fr)_130px_130px]">
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-semibold text-slate-100">{item.job.title}</span>
+                  <span className="block truncate text-xs text-slate-500">{item.job.company}</span>
+                </span>
+                <StatusTag status={item.status} />
+                <span className="hidden text-right text-xs text-slate-500 sm:block">{dateLine(item)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      <Drawer open={open !== null} onClose={() => onOpen(null)} title={open ? `${open.job.company} application` : "Application"}>
+        {open && (
+          <ApplicationDetail
+            key={open.id}
+            application={open}
+            onUpdate={onUpdate}
+            onTailorResume={onTailorResume}
+            onRefresh={onRefresh}
+            onRemoved={() => onOpen(null)}
+          />
+        )}
+      </Drawer>
     </div>
   );
 }

@@ -90,11 +90,13 @@ def test_demo_seed_builds_in_its_own_folder() -> None:
         companies = connection.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
         applications = connection.execute("SELECT COUNT(*) FROM applications").fetchone()[0]
         statuses = {row[0] for row in connection.execute("SELECT status FROM applications")}
+        profile = connection.execute("SELECT resume_facts_json FROM candidate_profile_vault WHERE id = 1").fetchone()
     finally:
         connection.close()
     check(jobs >= 8 and companies >= 5, f"unexpectedly small demo: {jobs} jobs, {companies} companies")
     check(applications == 6, f"the demo tracks 6 applications, found {applications}")
     check({"applied", "interview", "rejected"} <= statuses, f"stages missing: {statuses}")
+    check(bool(profile and "Node.js" in profile[0]), "match scores must read the demo resume, not the built-in profile")
 
 
 def main() -> int:

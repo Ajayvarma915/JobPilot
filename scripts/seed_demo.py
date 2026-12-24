@@ -121,6 +121,10 @@ def build() -> None:
 
     # Applications at different stages, with believable dates.
     client = TestClient(api_main.app)
+    # Without this the match scores would use the built-in profile instead of the demo resume.
+    imported = client.post("/api/applications/candidate-profile/import-master-resume", json={"filename": resume.name})
+    if imported.status_code != 200:
+        raise RuntimeError(f"The demo resume could not be imported as the profile: {imported.text}")
     session = SessionLocal()
     try:
         ids = {job.external_id: job.id for job in session.query(Job).all()}

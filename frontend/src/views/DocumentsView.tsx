@@ -122,8 +122,8 @@ function CoverLetterSection({ applications }: { applications: TrackedApplication
     });
 
   return (
-    <section className="panel rounded-2xl p-5">
-      <h3 className="text-sm font-semibold text-slate-100">Cover letters</h3>
+    <section className="panel min-w-0 rounded-2xl p-5">
+      <h2 className="font-display text-lg font-bold text-slate-100">Write a cover letter</h2>
       <p className="mt-1 text-xs text-slate-400">
         Drafted only from your profile and the resume evidence you verified. Skills you cannot back up are left out and listed below the draft.
       </p>
@@ -149,7 +149,7 @@ function CoverLetterSection({ applications }: { applications: TrackedApplication
                 </option>
               ))}
             </select>
-            <button type="button" onClick={generate} disabled={busy} className="rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-200 disabled:opacity-50">
+            <button type="button" onClick={generate} disabled={busy} className="primary-button">
               {busy ? "Working…" : "Draft a cover letter"}
             </button>
           </div>
@@ -182,7 +182,7 @@ function CoverLetterSection({ applications }: { applications: TrackedApplication
                 className="field w-full font-mono text-xs leading-5"
               />
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-                <button type="button" onClick={saveEdit} disabled={busy || !text.trim()} className="rounded-xl border border-slate-600 px-3 py-2 text-slate-100 disabled:opacity-50">
+                <button type="button" onClick={saveEdit} disabled={busy || !text.trim()} className="secondary-button">
                   Save as new version
                 </button>
                 <a href={`${API_BASE}/api/cover-letters/${current.id}/download?format=docx`} className="inline-flex items-center gap-1 text-blue-300 hover:underline">
@@ -261,8 +261,8 @@ function AnswerSection({ applications }: { applications: TrackedApplication[] })
     });
 
   return (
-    <section className="panel rounded-2xl p-5">
-      <h3 className="text-sm font-semibold text-slate-100">Answer library</h3>
+    <section className="panel min-w-0 rounded-2xl p-5">
+      <h2 className="font-display text-lg font-bold text-slate-100">Answer library</h2>
       <p className="mt-1 text-xs text-slate-400">
         Answers to common employer questions, built from your saved profile and verified evidence. Missing facts are never filled in. Salary, work authorization and company-specific answers need your explicit confirmation.
       </p>
@@ -285,7 +285,7 @@ function AnswerSection({ applications }: { applications: TrackedApplication[] })
           ))}
         </select>
       </div>
-      <button type="button" onClick={draft} disabled={busy || !question.trim()} className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-200 disabled:opacity-50">
+      <button type="button" onClick={draft} disabled={busy || !question.trim()} className="primary-button mt-3">
         {busy ? <LoaderCircle className="loading-ring inline h-3.5 w-3.5" /> : "Draft an answer"}
       </button>
       {error && <p role="alert" className="mt-3 text-xs text-rose-300">{error}</p>}
@@ -336,7 +336,7 @@ function AnswerSection({ applications }: { applications: TrackedApplication[] })
                   >
                     Approve
                   </button>
-                  <button type="button" disabled={busy} onClick={() => run(async () => { await api(`/api/answers/${answer.id}`, { method: "DELETE" }); })} className="ml-auto text-slate-500 hover:text-rose-300" aria-label="Delete answer">
+                  <button type="button" disabled={busy} onClick={() => { if (window.confirm("Delete this saved answer?")) void run(async () => { await api(`/api/answers/${answer.id}`, { method: "DELETE" }); }); }} className="ml-auto text-slate-500 hover:text-rose-300" aria-label="Delete answer">
                     <Trash2 size={13} />
                   </button>
                 </div>
@@ -371,9 +371,8 @@ export function DocumentsView() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        eyebrow="Documents"
-        title="Cover letters and answers"
-        description="Application writing that stays honest: everything is built from facts you verified, and nothing is sent anywhere."
+        title="Cover letters"
+        description="Letters and form answers built only from facts you confirmed. Nothing is sent."
       />
       {error && <p role="alert" className="text-sm text-rose-300">{error} Start the backend and reload.</p>}
       {applications === null && !error ? (
@@ -382,10 +381,10 @@ export function DocumentsView() {
         </p>
       ) : (
         applications && (
-          <>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <CoverLetterSection applications={applications} />
             <AnswerSection applications={applications} />
-          </>
+          </div>
         )
       )}
     </div>

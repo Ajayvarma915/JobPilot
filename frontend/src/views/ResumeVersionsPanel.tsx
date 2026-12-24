@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { API_BASE } from "../config";
 import { errorText } from "../lib";
+import { formatDayTime } from "../lib/format";
 
 interface VersionSummary {
   id: number;
@@ -173,7 +174,7 @@ export function ResumeVersionsPanel({ refreshKey }: { refreshKey: string | null 
                   {version.company_name && <span className="text-slate-400"> · {version.company_name}</span>}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {new Date(version.created_at).toLocaleString()} · {version.evidence_count} verified items ·{" "}
+                  {formatDayTime(version.created_at)} · {version.evidence_count} verified items ·{" "}
                   {version.readiness_label ?? "no readiness label"}
                 </p>
               </div>

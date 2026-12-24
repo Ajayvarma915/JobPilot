@@ -116,6 +116,26 @@ def test_backup_restore_and_retention() -> None:
     check(_count(live) == 8, "a refused restore leaves the live database untouched")
 
 
+def test_backups_are_copied_to_the_mirror_folder() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        source = root / "source.db"
+        connection = sqlite3.connect(source)
+        connection.execute("CREATE TABLE t (x)")
+        connection.commit()
+        connection.close()
+        os.environ["JOBPILOT_BACKUP_MIRROR"] = str(root / "mirror")
+        try:
+            made = [backup.create_backup(source, root / "local", keep=2) for _ in range(3)]
+            names = sorted(p.name for p in (root / "mirror").glob("*.db"))
+            check(names == sorted(p.name for p in made[-2:]), f"the newest two are mirrored: {names}")
+            (root / "blocked").write_text("a file where the folder should be", encoding="utf-8")
+            os.environ["JOBPILOT_BACKUP_MIRROR"] = str(root / "blocked")
+            check(backup.create_backup(source, root / "local", keep=2).is_file(), "a bad mirror never stops the backup")
+        finally:
+            del os.environ["JOBPILOT_BACKUP_MIRROR"]
+
+
 def test_cli_requires_confirmation() -> None:
     root = Path(_TEMP_DIR.name) / "cli_test"
     root.mkdir()
@@ -141,6 +161,7 @@ TESTS = [
     ("Optional API token", test_api_token),
     ("CORS origins are configurable with a safe default", test_cors_origins_are_configurable),
     ("Backup, verification, retention and restore", test_backup_restore_and_retention),
+    ("Backups are copied to the mirror folder", test_backups_are_copied_to_the_mirror_folder),
     ("Restore needs explicit confirmation", test_cli_requires_confirmation),
 ]
 

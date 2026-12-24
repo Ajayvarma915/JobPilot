@@ -96,6 +96,7 @@ def generate(
         "model": selected_model,
         "prompt": prompt,
         "stream": False,
+        "keep_alive": "30m",  # loading the model is slow, so keep it ready between requests
         "options": {"temperature": 0.2},
     }
     if system:
@@ -147,6 +148,7 @@ def generate_structured(
         "prompt": prompt,
         "format": schema,
         "stream": False,
+        "keep_alive": "30m",  # loading the model is slow, so keep it ready between requests
         "options": {"temperature": 0.1},
     }
     if system:

@@ -14,7 +14,7 @@ import re
 import socket
 from datetime import datetime
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -41,6 +41,16 @@ def check_public_https(url: str) -> str:
         if not ip.is_global:  # loopback, private, link-local and similar (NAT64 addresses of public sites are global)
             raise ImportError_("That address is not a public web page.")
     return parsed.geturl()
+
+
+def _public_get(url: str, get, **kwargs: Any):
+    """GET that follows redirects itself, so each new address is checked like the first one."""
+    for _ in range(6):
+        response = get(url, allow_redirects=False, **kwargs)
+        if response.status_code not in (301, 302, 303, 307, 308):
+            return response
+        url = check_public_https(urljoin(url, response.headers.get("Location", "")))
+    raise ImportError_("That link redirects too many times.")
 
 
 def _text(html: str | None) -> str:
@@ -71,7 +81,7 @@ def _workday(url: str, get) -> dict[str, Any] | None:
         return None
     site, rest = parts[0], parts[parts.index("job"):]
     api = f"https://{parsed.hostname}/wday/cxs/{tenant}/{site}/{'/'.join(rest)}"
-    response = get(api, headers={"Accept": "application/json", "User-Agent": USER_AGENT}, timeout=30)
+    response = _public_get(api, get, headers={"Accept": "application/json", "User-Agent": USER_AGENT}, timeout=30)
     if response.status_code == 404:
         raise ImportError_("That job was not found on the company's Workday board. It may have been taken down.")
     response.raise_for_status()
@@ -145,7 +155,7 @@ def fetch_job(url: str, get=requests.get) -> dict[str, Any]:
     try:
         job = _workday(url, get)
         if job is None:
-            response = get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+            response = _public_get(url, get, headers={"User-Agent": USER_AGENT}, timeout=30)
             if response.status_code in (404, 410):
                 raise ImportError_("That page was not found. The job may have been taken down.")
             response.raise_for_status()

@@ -1,3 +1,4 @@
+import { Drawer } from "../components/ui/drawer";
 import { useState, type FormEvent } from "react";
 import { Link2, LoaderCircle } from "lucide-react";
 import { apiRequest, errorText } from "../lib";
@@ -44,13 +45,13 @@ export function AddJobByLink({ onAdded }: { onAdded: () => void }) {
   };
 
   return (
-    <div className="panel rounded-2xl p-4">
-      <button className="secondary-button !px-3 !py-2" onClick={() => setOpen(!open)} aria-expanded={open}>
+    <>
+      <button className="secondary-button" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <Link2 size={13} />
-        {open ? "Hide" : "Add a job by link"}
+        Add by link
       </button>
-      {open && (
-        <form onSubmit={submit} className="mt-3 space-y-2">
+      <Drawer open={open} onClose={() => setOpen(false)} title="Add a job by link">
+        <form onSubmit={submit} className="space-y-3">
           <p className="text-xs text-slate-400">
             Use this for a job at a company that has no public job list (for example a referral). Paste the link to the job posting; only that page is read.
           </p>
@@ -74,7 +75,7 @@ export function AddJobByLink({ onAdded }: { onAdded: () => void }) {
             </div>
           )}
         </form>
-      )}
-    </div>
+      </Drawer>
+    </>
   );
 }

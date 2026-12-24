@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from sqlalchemy import select
 
 from app.db.database import SessionLocal
@@ -81,11 +83,15 @@ def run_unit_examples() -> None:
         examples,
         start=1,
     ):
-        normalized = normalize_job(
-            example
+        # Shaped like a stored job, so the matcher reads the description and the place.
+        job = SimpleNamespace(
+            title=example["title"],
+            description=example["description"],
+            location="; ".join(example["location"]),
+            employment_type="Full-time",
         )
 
-        result = matcher.match_job(job=normalized)
+        result = matcher.match(job)
 
         print(
             f"{index:02d}. {example['title']}"
@@ -99,27 +105,27 @@ def run_unit_examples() -> None:
         )
         print(
             f"    Role           : "
-            f"{result.role_score}/25"
+            f"{result.role_score}/{result.weights_used['role']:g}"
         )
         print(
             f"    Seniority      : "
-            f"{result.seniority_score}/20"
+            f"{result.seniority_score}/{result.weights_used['seniority']:g}"
         )
         print(
             f"    Experience     : "
-            f"{result.experience_score}/20"
+            f"{result.experience_score}/{result.weights_used['experience']:g}"
         )
         print(
             f"    Skills         : "
-            f"{result.skills_score}/20"
+            f"{result.skills_score}/{result.weights_used['skills']:g}"
         )
         print(
             f"    Education      : "
-            f"{result.education_score}/10"
+            f"{result.education_score}/{result.weights_used['education']:g}"
         )
         print(
             f"    Location       : "
-            f"{result.location_score}/5"
+            f"{result.location_score}/{result.weights_used['location']:g}"
         )
         print(
             f"    Skills matched : "

@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install Python packages
-        run: pip install -r requirements-dev.txt
+        run: pip install -r requirements-dev.txt -c constraints.txt
       - name: Offline test suite (temporary database, no network, no personal data)
         run: python -m scripts.run_offline_tests
 
@@ -37,4 +37,5 @@ jobs:
       - run: npm ci
       - run: npx tsc -b
       - run: npm run lint
+      - run: npm test
       - run: npm run build

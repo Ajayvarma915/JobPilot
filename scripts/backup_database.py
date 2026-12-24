@@ -13,6 +13,8 @@ JOBPILOT_DATABASE_PATH to point at a different database.
 from __future__ import annotations
 
 import argparse
+import os
+import shutil
 import sqlite3
 import sys
 from datetime import datetime
@@ -21,6 +23,7 @@ from pathlib import Path
 from app.db.database import PROJECT_ROOT, resolve_database_path
 
 BACKUP_DIR = PROJECT_ROOT / "backups"
+MIRROR_ENV = "JOBPILOT_BACKUP_MIRROR"
 PATTERN = "jobpilot_*.db"
 
 
@@ -66,7 +69,28 @@ def create_backup(source: Path, directory: Path = BACKUP_DIR, *, keep: int = 14,
     regular = sorted(p for p in directory.glob("jobpilot_*.db"))
     for old in regular[:-keep]:
         old.unlink(missing_ok=True)
+    mirror_backup(destination, keep=keep, label=label)
     return destination
+
+
+def mirror_backup(backup: Path, *, keep: int = 14, label: str = "jobpilot") -> Path | None:
+    """Also copy a backup to JOBPILOT_BACKUP_MIRROR (another disk, a USB stick or a synced folder), so one
+    failed disk does not take the database and every backup with it. The copy is not encrypted, so choose a
+    place only you can open. A problem here is reported and never fails the local backup."""
+    folder = os.getenv(MIRROR_ENV, "").strip()
+    if not folder:
+        return None
+    try:
+        directory = Path(folder).expanduser()
+        directory.mkdir(parents=True, exist_ok=True)
+        copy = directory / backup.name
+        shutil.copy2(backup, copy)
+        for old in sorted(directory.glob(f"{label}_*.db"))[:-keep]:
+            old.unlink(missing_ok=True)
+    except OSError as exc:
+        print(f"WARNING: the backup could not be copied to {folder}: {exc}")
+        return None
+    return copy
 
 
 def restore_backup(backup: Path, target: Path, directory: Path = BACKUP_DIR) -> Path:

@@ -1,18 +1,15 @@
 from __future__ import annotations
 
-import ast
 import hashlib
 import copy
 import hmac
 import json
 import logging
-import math
 import os
 import re
 import sqlite3
-from collections.abc import Generator
 from dataclasses import replace
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,8 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from app.applications.tracker import router as applications_router
 from app.email.gmail_integration import router as email_router
 from app.email.untracked import router as untracked_email_router
-from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import case, create_engine, func, inspect, or_, select, text
+from pydantic import BaseModel, Field
+from sqlalchemy import case, create_engine, func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -39,69 +36,56 @@ from app.ai.fit_analysis import (
     merge_fit,
 )
 from app.ai.providers import get_provider
+from app.api.job_filters import (  # noqa: F401 - also imported from here by scripts
+    CITY_DISPLAY_NAMES,
+    TARGET_COMPENSATION_FLOOR_LPA,
+    _candidate_experience_years,
+    _compensation_signal,
+    _extract_required_experience_years,
+    _extract_salary_lpa,
+    _find_matching_location,
+    _is_early_career_suitable,
+    _is_remote_only,
+    _is_target_software_role,
+    _location_contains_country,
+    _location_display_name,
+    _location_entries,
+    _matches_requested_city,
+    _maximum_early_career_years,
+    _normalize_city,
+    _serialize_match,
+)
+from app.api.deps import get_db
+from app.api.routes.crm import router as crm_router
+from app.api.routes.documents import router as documents_router
+from app.api.security import READ_ONLY_METHODS, host_allowed, origin_allowed
 from app.ai.runner import run_structured
 from app.services.sync_summary import build_change_summary
 from app.services.job_status import CLOSED as JOB_CLOSED, OPEN as JOB_OPEN, UNKNOWN as JOB_UNKNOWN, classify_google_page, classify_job_page, decide as decide_job_status, list_only as job_list_only
-from app.db.job_repository import JobRepository, ensure_support_tables
+from app.db.job_repository import JobRepository
 from app.services import job_review, sync_runner
 from app.services.job_import import ImportError_, fetch_job
 from app.services.job_compare import build_comparison
 from app.resume.tailoring_report import FabricationError, build_tailoring_report, fabrication_check
-from app.applications.answers import (
-    QUESTION_KEYS as ANSWER_QUESTION_KEYS,
-    approval_blockers as answer_approval_blockers,
-    classify_question,
-    draft_answer,
-    unresolved_placeholders as unresolved_answer_placeholders,
-)
-from app.applications.cover_letters import cover_letter_docx, cover_letter_pdf, generate_cover_letter
-from app.applications.crm import build_interview_plan, build_outreach_draft
-from app.applications.profile_facts import load_profile_facts
-from app.services.analytics import build_funnel
 from app.services.opportunities import ACTIONS as OPPORTUNITY_ACTIONS, score_opportunity, skill_gap_report
 from app.services.source_health import (
     build_health_report,
     load_health_rows,
     load_registry_companies,
 )
-from app.services.target_role_policy import (
-    early_career_title_exclusion,
-    extract_minimum_experience_years,
-    required_experience_years,
-    is_india_or_remote_eligible,
-    matches_software_role_family,
-    requires_phd,
-)
-from app.db.models import (
-    Company,
-    Contact,
-    ContactInteraction,
-    CoverLetterVersion,
-    EmployerAnswer,
-    InterviewPrepItem,
-    Job,
-    JobReview,
-    ResumeVersion,
-)
+from app.services.target_role_policy import is_india_or_remote_eligible
+from app.db.models import Company, Job, JobReview, ResumeVersion
 from app.profile.candidate_profile import CANDIDATE_PROFILE
 from app.ai.jd_insights import analyze_job_description_with_ollama
 from app.config import OLLAMA_MODEL, USER_DATA_DIR
-from app.ai.ollama_client import (
-    OllamaError,
-    OllamaModelNotFoundError,
-    OllamaUnavailableError,
-    get_status as get_ollama_status,
-)
+from app.ai.ollama_client import OllamaError, OllamaModelNotFoundError, OllamaUnavailableError
 from app.services.jd_analyzer import analyze_job_description as analyze_job_description_rules
-from app.resume.evidence_selector import ResumeEvidenceSelector
+from app.resume.evidence_selector import ResumeEvidenceSelector, confirmed_skill_names, skill_key
 from app.resume.evidence_store import (
     DEFAULT_STORE_PATH,
     MasterResumeEvidenceStore,
 )
-from app.resume.resume_builder import (
-    ResumeBuildError,
-    build_tailored_resume,
-)
+from app.resume.resume_builder import build_tailored_resume
 from app.services.job_match_cache import (
     ensure_match_cache_table,
     load_cached_matches,
@@ -135,47 +119,9 @@ SessionLocal = sessionmaker(
     expire_on_commit=False,
 )
 
-CANDIDATE_START_DATE = date(2025, 9, 18)
-
-CITY_ALIASES = {
-    "bangalore": "bengaluru",
-    "bengaluru": "bengaluru",
-    "hyderabad": "hyderabad",
-}
-CITY_DISPLAY_NAMES = {
-    "bengaluru": "Bengaluru",
-    "hyderabad": "Hyderabad",
-}
 
 # Role-family, seniority, PhD and experience rules live in
 # app/services/target_role_policy.py (single source of truth).
-
-TARGET_COMPENSATION_FLOOR_LPA = 25.0
-_LPA_UNIT = r"(?:lpa|lakhs?\s*(?:per\s+annum|p\.?a\.?|pa))"
-_LPA_RANGE_PATTERN = re.compile(
-    rf"(?:₹|inr\s*)?\s*(\d{{1,3}}(?:\.\d+)?)\s*(?:-|–|to)\s*"
-    rf"(?:₹|inr\s*)?\s*(\d{{1,3}}(?:\.\d+)?)\s*{_LPA_UNIT}",
-    re.IGNORECASE,
-)
-_LPA_SINGLE_PATTERN = re.compile(
-    rf"(?:₹|inr\s*)?\s*(\d{{1,3}}(?:\.\d+)?)\s*{_LPA_UNIT}",
-    re.IGNORECASE,
-)
-RECOMMENDATION_LABELS = {
-    "strong_match": "Strong match",
-    "good_match": "Good match",
-    "review": "Review",
-    "low_match": "Low match",
-}
-
-
-def _candidate_experience_years() -> float:
-    elapsed_days = max(0, (date.today() - CANDIDATE_START_DATE).days)
-    return round(elapsed_days / 365.25, 3)
-
-
-def _maximum_early_career_years() -> int:
-    return max(1, math.floor(_candidate_experience_years()) + 1)
 
 
 def _unique_strings(values: Any) -> tuple[str, ...]:
@@ -192,6 +138,22 @@ def _unique_strings(values: Any) -> tuple[str, ...]:
             seen.add(key)
             result.append(cleaned)
     return tuple(result)
+
+
+def _confirmed_skills() -> set[str] | None:
+    """Skills backed by a statement you confirmed on the Resume screen. None when there is no resume evidence."""
+    try:
+        records = MasterResumeEvidenceStore(EVIDENCE_STORE_PATH).load().get("evidence", [])
+    except (OSError, ValueError):
+        return None
+    return confirmed_skill_names(records) if records else None
+
+
+def _with_confirmation(match_data: dict[str, Any], confirmed: set[str] | None) -> dict[str, Any]:
+    """Name the skills counted from your profile that no confirmed statement backs, so screens can say so."""
+    counted = [*match_data.get("matched_required_skills", []), *match_data.get("matched_preferred_skills", [])]
+    unconfirmed = [] if confirmed is None else [skill for skill in counted if skill_key(skill) not in confirmed]
+    return {**match_data, "unconfirmed_skills": unconfirmed}
 
 
 def _candidate_profile() -> Any:
@@ -299,27 +261,6 @@ def _candidate_profile() -> Any:
     )
 
 
-def get_db() -> Generator[Session, None, None]:
-    if not DATABASE_PATH.is_file():
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                f"JobPilot database was not found at {DATABASE_PATH}. "
-                "Check JOBPILOT_DATABASE_PATH or restore jobpilot.db."
-            ),
-        )
-
-    db = SessionLocal()
-    try:
-        ensure_support_tables(db.get_bind())
-        yield db
-    except SQLAlchemyError:
-        db.rollback()
-        raise
-    finally:
-        db.close()
-
-
 app = FastAPI(
     title="JobPilot API",
     description=(
@@ -357,6 +298,17 @@ async def require_api_token(request: Request, call_next):
         content={"detail": "A valid API token is required (Authorization: Bearer <token>)."},
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+@app.middleware("http")
+async def refuse_other_web_pages(request: Request, call_next):
+    """See app/api/security.py: unknown host names, and changes sent by another site's page, are refused."""
+    host = request.headers.get("host", "")
+    if not host_allowed(host):
+        return JSONResponse(status_code=400, content={"detail": "This address is not allowed. See JOBPILOT_ALLOWED_HOSTS."})
+    if request.method not in READ_ONLY_METHODS and not origin_allowed(request.headers.get("origin"), host, _cors_origins()):
+        return JSONResponse(status_code=403, content={"detail": "Another website tried to change JobPilot data, so the request was refused."})
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -412,253 +364,10 @@ class EvidenceSelectionRequest(BaseModel):
 # Location and role filtering
 # ---------------------------------------------------------------------
 
-def _normalize_city(value: str | None) -> str:
-    if not value:
-        return ""
-
-    city = value.split(",", maxsplit=1)[0]
-    city = re.sub(r"\s+", " ", city).strip().casefold()
-    city = city.strip(" []'\"")
-    return CITY_ALIASES.get(city, city)
-
-
-def _location_entries(stored_location: str | None) -> list[str]:
-    if not stored_location or not stored_location.strip():
-        return []
-
-    raw = stored_location.strip()
-
-    if raw.startswith("[") and raw.endswith("]"):
-        try:
-            parsed = ast.literal_eval(raw)
-            if isinstance(parsed, (list, tuple)):
-                entries = [
-                    str(item).strip()
-                    for item in parsed
-                    if str(item).strip()
-                ]
-                if entries:
-                    return entries
-        except (ValueError, SyntaxError):
-            pass
-
-    return [
-        re.sub(r"\s+", " ", part).strip()
-        for part in re.split(r"[;|\r\n]+", raw)
-        if part.strip()
-    ]
-
-
-def _location_display_name(entry: str) -> str:
-    city_key = _normalize_city(entry)
-    if city_key in CITY_DISPLAY_NAMES:
-        return CITY_DISPLAY_NAMES[city_key]
-    return entry.split(",", maxsplit=1)[0].strip() or entry.strip()
-
-
-def _location_contains_country(
-    stored_location: str | None,
-    country: str,
-) -> bool:
-    """Return true only when a listing explicitly names this country.
-
-    This deliberately does not treat an unqualified "Remote" role as
-    India-eligible; the listing must state India somewhere in its location.
-    """
-    if not stored_location or not country.strip():
-        return False
-
-    country_pattern = re.compile(
-        rf"\b{re.escape(country.strip())}\b",
-        re.IGNORECASE,
-    )
-    return any(
-        bool(country_pattern.search(entry))
-        for entry in _location_entries(stored_location)
-    )
-
-
-_REMOTE_ENTRY_RE = re.compile(r"\bremote\b|work\s+from\s+anywhere|\bdistributed\b|anywhere\s+in\s+the\s+world", re.IGNORECASE)
-
-
-def _is_remote_only(stored_location: str | None) -> bool:
-    """True when every listed location is a remote one (a job also listing a city is not remote-only)."""
-    entries = _location_entries(stored_location)
-    return bool(entries) and all(_REMOTE_ENTRY_RE.search(entry) for entry in entries)
-
-
-def _find_matching_location(
-    stored_location: str | None,
-    requested_location: str,
-) -> str | None:
-    requested_city = _normalize_city(requested_location)
-    if not requested_city:
-        return None
-
-    # The India default includes locations explicitly in India and clearly
-    # country-unrestricted remote labels. Remote roles naming another country
-    # (for example, "Remote - Brazil" or "Remote, US") remain excluded.
-    # This lets users see generic Remote roles, while employer-specific country
-    # restrictions still need to be checked before applying.
-    if requested_city == "india":
-        entries = _location_entries(stored_location)
-
-        for entry in entries:
-            if re.search(r"\bindia\b", entry, re.IGNORECASE):
-                return entry
-
-        # Feeds that name a city or use a country code ("IN, TS, Hyderabad", "bengaluru") are India
-        # too. Use the same rule the sync uses, so a stored job is never invisible to the filter.
-        for entry in entries:
-            if is_india_or_remote_eligible({"location": [entry]})[1] == "india_location":
-                return entry
-
-        unrestricted_remote_pattern = re.compile(
-            r"^(?:(?:fully\s+)?remote(?:\s+(?:worldwide|globally|anywhere))?"
-            r"|work\s+from\s+anywhere|anywhere\s+in\s+the\s+world)$",
-            re.IGNORECASE,
-        )
-        if entries and all(
-            unrestricted_remote_pattern.fullmatch(entry.strip())
-            for entry in entries
-        ):
-            return entries[0]
-
-        return None
-
-    for entry in _location_entries(stored_location):
-        if _normalize_city(entry) == requested_city:
-            return entry
-
-    return None
-
-
-def _matches_requested_city(
-    stored_location: str | None,
-    requested_location: str,
-) -> bool:
-    """Compatibility helper for tests and callers that need a boolean."""
-    return _find_matching_location(stored_location, requested_location) is not None
-
-
-def _extract_required_experience_years(
-    description: str,
-) -> float | None:
-    """Minimum years stated in the JD (lower bound of ranges); None if unstated."""
-    return extract_minimum_experience_years(description)
-
-
-def _requires_phd(description: str) -> bool:
-    return requires_phd(description)
-
-
-def _is_target_software_role(title: str) -> bool:
-    """Return true for software-engineering title families in the default feed."""
-    return matches_software_role_family(title)
-
-
-def _extract_salary_lpa(description: str) -> tuple[float, float] | None:
-    """Extract an explicitly stated INR LPA range; never infer undisclosed pay."""
-    text = description or ""
-    range_match = _LPA_RANGE_PATTERN.search(text)
-    if range_match:
-        low, high = (float(range_match.group(1)), float(range_match.group(2)))
-        return (min(low, high), max(low, high))
-    single_match = _LPA_SINGLE_PATTERN.search(text)
-    if single_match:
-        value = float(single_match.group(1))
-        return (value, value)
-    return None
-
-
-def _compensation_signal(description: str) -> dict[str, Any]:
-    salary = _extract_salary_lpa(description)
-    if salary is None:
-        return {
-            "min_lpa": None,
-            "max_lpa": None,
-            "status": "not_disclosed",
-            "target_floor_lpa": TARGET_COMPENSATION_FLOOR_LPA,
-        }
-    low, high = salary
-    if low >= 30.0:
-        signal = "target_30_plus"
-    elif low >= TARGET_COMPENSATION_FLOOR_LPA:
-        signal = "target_25_plus"
-    elif high >= TARGET_COMPENSATION_FLOOR_LPA:
-        signal = "target_possible"
-    else:
-        signal = "below_target"
-    return {
-        "min_lpa": low,
-        "max_lpa": high,
-        "status": signal,
-        "target_floor_lpa": TARGET_COMPENSATION_FLOOR_LPA,
-    }
-
-
-def _is_early_career_suitable(
-    title: str,
-    description: str,
-) -> bool:
-    """Shared eligibility rule for normal search and autocomplete."""
-    if early_career_title_exclusion(title) is not None:
-        return False
-    if _requires_phd(description):
-        return False
-
-    required_years = required_experience_years(title, description)
-    if (
-        required_years is not None
-        and required_years > _maximum_early_career_years()
-    ):
-        return False
-
-    return True
-
 
 # ---------------------------------------------------------------------
 # Match serialization and background cache warm-up
 # ---------------------------------------------------------------------
-
-def _serialize_match(result: Any) -> dict[str, Any]:
-    return {
-        "score": result.score,
-        "recommendation": result.recommendation,
-        "recommendation_label": RECOMMENDATION_LABELS.get(
-            result.recommendation,
-            "Review",
-        ),
-        "role_family": result.role_family,
-        "seniority": result.seniority,
-        "required_years": result.required_years,
-        "analysis_confidence": result.analysis_confidence,
-        "score_breakdown": {
-            "role": result.role_score,
-            "seniority": result.seniority_score,
-            "experience": result.experience_score,
-            "skills": result.skills_score,
-            "education": result.education_score,
-            "location": result.location_score,
-        },
-        "matched_required_skills": list(result.matched_skills),
-        "missing_required_skills": list(result.missing_required_skills),
-        "required_skills": list(result.required_skills),
-        "matched_preferred_skills": list(result.matched_preferred_skills),
-        "preferred_skills": list(result.preferred_skills),
-        "required_education": list(result.required_education),
-        "hard_constraints": list(result.hard_constraints),
-        "reasons": list(result.reasons),
-        "concerns": list(result.concerns),
-        # Transparency fields (older cached rows may not have them).
-        "mismatches": {k: list(v) for k, v in (getattr(result, "mismatches", None) or {}).items()},
-        "weights": dict(getattr(result, "weights_used", None) or {}),
-        "eligibility": {
-            "status": getattr(result, "eligibility_status", None),
-            "reasons": list(getattr(result, "eligibility_reasons", None) or []),
-            "capped": bool(getattr(result, "eligibility_capped", False)),
-        },
-    }
 
 
 # ---------------------------------------------------------------------
@@ -1446,6 +1155,7 @@ def list_jobs(
         reverse=True,
     )
     page_results = ranked[offset:offset + limit]
+    confirmed = _confirmed_skills()
 
     items: list[dict[str, Any]] = []
     review_rows = {
@@ -1489,7 +1199,7 @@ def list_jobs(
                     else None
                 ),
                 "is_active": job.is_active,
-                "match": match_data,
+                "match": _with_confirmation(match_data, confirmed),
             }
         )
 
@@ -1782,6 +1492,8 @@ def start_job_update() -> dict[str, Any]:
 
     Runs in the background; poll GET /api/sync/status. Only one update runs at a time.
     """
+    if os.getenv("JOBPILOT_DEMO") == "1":
+        raise HTTPException(status_code=409, detail="The demo does not fetch real jobs.")
     if not sync_runner.start():
         raise HTTPException(status_code=409, detail="A job update is already running.")
     return sync_runner.status()
@@ -2329,520 +2041,14 @@ def generate_resume(
 # Cover letters and employer-answer library (verified facts only)
 # ---------------------------------------------------------------------
 
-class CoverLetterGenerateRequest(BaseModel):
-    job_id: int = Field(gt=0)
-
-
-class CoverLetterEditRequest(BaseModel):
-    body: str = Field(min_length=1, max_length=20000)
-
-
-class AnswerDraftRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=1000)
-    question_key: str | None = Field(default=None, description="Skip detection and force a question type.")
-    job_id: int | None = Field(default=None, gt=0)
-    technology: str | None = Field(default=None, max_length=80)
-
-
-class AnswerEditRequest(BaseModel):
-    answer: str = Field(max_length=5000)
-
-
-class AnswerApproveRequest(BaseModel):
-    confirm: bool = Field(default=False, description="Required for sensitive and company-specific answers.")
-
-
-def _ensure_document_tables(db: Session) -> None:
-    for table in (CoverLetterVersion.__table__, EmployerAnswer.__table__):
-        table.create(bind=db.get_bind(), checkfirst=True)
-
-
-def _job_context(db: Session, job_id: int) -> tuple[Job, str | None, dict[str, Any] | None, list[str]]:
-    """Job, its company name, verified-evidence selection (None if unavailable) and required skills."""
-    job = db.get(Job, job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail=f"Job with ID {job_id} was not found.")
-    company_obj = db.get(Company, job.company_id)
-    company_name = company_obj.name if company_obj else None
-    required: list[str] = []
-    try:
-        required = list(_serialize_match(JobMatcher(candidate_profile=_candidate_profile()).match(job)).get("required_skills") or [])
-    except Exception:  # noqa: BLE001 - a matcher problem must not block a draft
-        required = []
-    selection: dict[str, Any] | None = None
-    description = job.description or ""
-    if len(description.strip()) >= 20:
-        try:
-            selection = _select_evidence(EvidenceSelectionRequest(
-                job_title=job.title, job_description=description[:80000], required_skills=required[:100]))
-        except HTTPException:
-            selection = None  # evidence store missing: the draft then makes no skill or project claims
-    return job, company_name, selection, required
-
-
-def _cover_letter_dict(version: CoverLetterVersion, *, include_body: bool = True) -> dict[str, Any]:
-    data = {
-        "id": version.id,
-        "job_id": version.job_id,
-        "version_no": version.version_no,
-        "source": version.source,
-        "based_on_version_id": version.based_on_version_id,
-        "job_title": version.job_title,
-        "company_name": version.company_name,
-        "saved_filename": version.saved_filename,
-        "created_at": version.created_at.isoformat(),
-        "report": json.loads(version.facts_json or "{}"),
-    }
-    if include_body:
-        data["body"] = version.body
-    return data
-
-
-def _next_cover_letter_version(db: Session, job_id: int) -> int:
-    return int(db.scalar(select(func.coalesce(func.max(CoverLetterVersion.version_no), 0)).where(CoverLetterVersion.job_id == job_id)) or 0) + 1
-
-
-@app.post("/api/cover-letters/generate", status_code=201)
-def generate_cover_letter_endpoint(request: CoverLetterGenerateRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Draft a cover letter from verified facts only; edit it afterwards (each edit is a new version)."""
-    _ensure_document_tables(db)
-    job, company_name, selection, required = _job_context(db, request.job_id)
-    letter = generate_cover_letter(
-        job={"title": job.title, "company": company_name},
-        facts=load_profile_facts(db),
-        selection=selection,
-        required_skills=required,
-    )
-    version = CoverLetterVersion(
-        job_id=job.id, version_no=_next_cover_letter_version(db, job.id), source="template", job_title=job.title,
-        company_name=company_name, body=letter["body"],
-        facts_json=json.dumps({k: letter[k] for k in ("facts_used", "evidence_used", "not_claimed", "warnings")}, ensure_ascii=False),
-    )
-    db.add(version)
-    db.commit()
-    return _cover_letter_dict(version)
-
-
-@app.get("/api/cover-letters")
-def list_cover_letters(job_id: int | None = Query(None), db: Session = Depends(get_db)) -> dict[str, Any]:
-    _ensure_document_tables(db)
-    statement = select(CoverLetterVersion).order_by(CoverLetterVersion.created_at.desc(), CoverLetterVersion.id.desc()).limit(100)
-    if job_id is not None:
-        statement = statement.where(CoverLetterVersion.job_id == job_id)
-    return {"items": [_cover_letter_dict(v, include_body=False) for v in db.scalars(statement).all()]}
-
-
-def _get_cover_letter(db: Session, version_id: int) -> CoverLetterVersion:
-    _ensure_document_tables(db)
-    version = db.get(CoverLetterVersion, version_id)
-    if version is None:
-        raise HTTPException(status_code=404, detail=f"Cover letter version {version_id} was not found.")
-    return version
-
-
-@app.get("/api/cover-letters/{version_id}")
-def get_cover_letter(version_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    return _cover_letter_dict(_get_cover_letter(db, version_id))
-
-
-@app.post("/api/cover-letters/{version_id}/edit", status_code=201)
-def edit_cover_letter(version_id: int, request: CoverLetterEditRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Save the user's edit as a NEW version; earlier versions are kept."""
-    base = _get_cover_letter(db, version_id)
-    body = request.body.strip()
-    if not body:
-        raise HTTPException(status_code=422, detail="The cover letter cannot be empty.")
-    version = CoverLetterVersion(
-        job_id=base.job_id, version_no=_next_cover_letter_version(db, base.job_id), source="user_edit",
-        based_on_version_id=base.id, job_title=base.job_title, company_name=base.company_name, body=body,
-        facts_json=base.facts_json,
-    )
-    db.add(version)
-    db.commit()
-    return _cover_letter_dict(version)
-
-
-@app.get("/api/cover-letters/{version_id}/download")
-def download_cover_letter(version_id: int, format: Literal["docx", "pdf"] = "docx", db: Session = Depends(get_db)) -> Response:
-    version = _get_cover_letter(db, version_id)
-    title = f"Cover letter - {version.job_title}"
-    if format == "pdf":
-        content, media = cover_letter_pdf(version.body, title), "application/pdf"
-    else:
-        content = cover_letter_docx(version.body, title)
-        media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    slug = re.sub(r"[^A-Za-z0-9]+", "_", version.job_title).strip("_")[:50] or "Job"
-    return Response(content=content, media_type=media,
-                    headers={"Content-Disposition": f'attachment; filename="CoverLetter_{slug}_v{version.version_no}.{format}"'})
-
-
-@app.post("/api/cover-letters/{version_id}/save-file")
-def save_cover_letter_file(version_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Write the DOCX next to the generated resumes so an application can reference it."""
-    version = _get_cover_letter(db, version_id)
-    slug = re.sub(r"[^A-Za-z0-9]+", "_", version.job_title).strip("_")[:50] or "Job"
-    filename = f"CoverLetter_{slug}_v{version.version_no}_{version.id}.docx"
-    GENERATED_RESUMES_DIR.mkdir(parents=True, exist_ok=True)
-    (GENERATED_RESUMES_DIR / filename).write_bytes(cover_letter_docx(version.body, f"Cover letter - {version.job_title}"))
-    version.saved_filename = filename
-    db.commit()
-    return {"filename": filename, "usable_as_application_cover_letter": True}
-
-
-def _answer_dict(answer: EmployerAnswer) -> dict[str, Any]:
-    return {
-        "id": answer.id, "question_key": answer.question_key, "question": answer.question, "answer": answer.answer,
-        "status": answer.status, "sensitive": answer.sensitive, "company_specific": answer.company_specific,
-        "job_id": answer.job_id, "company_name": answer.company_name, "facts_used": json.loads(answer.facts_used or "[]"),
-        "message": answer.message, "approved_at": answer.approved_at.isoformat() if answer.approved_at else None,
-        "created_at": answer.created_at.isoformat(), "updated_at": answer.updated_at.isoformat(),
-    }
-
-
-def _get_answer(db: Session, answer_id: int) -> EmployerAnswer:
-    _ensure_document_tables(db)
-    answer = db.get(EmployerAnswer, answer_id)
-    if answer is None:
-        raise HTTPException(status_code=404, detail=f"Answer {answer_id} was not found.")
-    return answer
-
-
-@app.post("/api/answers/draft", status_code=201)
-def draft_employer_answer(request: AnswerDraftRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Draft an answer from verified facts. Missing facts are reported, never invented."""
-    _ensure_document_tables(db)
-    key = request.question_key or classify_question(request.question)
-    if key not in ANSWER_QUESTION_KEYS:
-        raise HTTPException(status_code=422, detail=f"question_key must be one of: {', '.join(ANSWER_QUESTION_KEYS)}.")
-    job_info: dict[str, Any] | None = None
-    selection: dict[str, Any] | None = None
-    company_name: str | None = None
-    if request.job_id is not None:
-        job, company_name, selection, _ = _job_context(db, request.job_id)
-        job_info = {"title": job.title, "company": company_name}
-    try:
-        evidence = [r for r in _load_evidence_store().get("evidence", []) if (r.get("review") or {}).get("user_verified") is True]
-    except HTTPException:
-        evidence = []
-    matched = list(((selection or {}).get("coverage") or {}).get("verified_covered") or [])
-    draft = draft_answer(key, facts=load_profile_facts(db), job=job_info, evidence=evidence,
-                         technology=request.technology, matched_skills=matched)
-    now = datetime.utcnow()
-    row = EmployerAnswer(
-        question_key=key, question=request.question.strip(), answer=draft["answer"], status=draft["status"],
-        sensitive=draft["sensitive"], company_specific=draft["company_specific"], job_id=request.job_id,
-        company_name=company_name, facts_used=json.dumps(draft["facts_used"]), message=draft["message"],
-        created_at=now, updated_at=now,
-    )
-    db.add(row)
-    db.commit()
-    return _answer_dict(row)
-
-
-@app.get("/api/answers")
-def list_employer_answers(
-    status: Literal["needs_input", "draft", "approved"] | None = None,
-    question_key: str | None = None,
-    job_id: int | None = None,
-    reusable: bool = Query(False, description="Only approved answers that are not tied to one job."),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    _ensure_document_tables(db)
-    statement = select(EmployerAnswer).order_by(EmployerAnswer.updated_at.desc(), EmployerAnswer.id.desc()).limit(200)
-    if reusable:
-        statement = statement.where(EmployerAnswer.status == "approved", EmployerAnswer.job_id.is_(None))
-    if status:
-        statement = statement.where(EmployerAnswer.status == status)
-    if question_key:
-        statement = statement.where(EmployerAnswer.question_key == question_key)
-    if job_id is not None:
-        statement = statement.where(EmployerAnswer.job_id == job_id)
-    return {"items": [_answer_dict(a) for a in db.scalars(statement).all()]}
-
-
-@app.patch("/api/answers/{answer_id}")
-def edit_employer_answer(answer_id: int, request: AnswerEditRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Edit the text. Any edit withdraws a previous approval; approve again afterwards."""
-    answer = _get_answer(db, answer_id)
-    answer.answer = request.answer.strip()
-    answer.status = "needs_input" if (not answer.answer or unresolved_answer_placeholders(answer.answer)) else "draft"
-    answer.approved_at = None
-    answer.updated_at = datetime.utcnow()
-    db.commit()
-    return _answer_dict(answer)
-
-
-@app.post("/api/answers/{answer_id}/approve")
-def approve_employer_answer(answer_id: int, request: AnswerApproveRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    answer = _get_answer(db, answer_id)
-    blockers = answer_approval_blockers(answer=answer.answer, sensitive=answer.sensitive,
-                                        company_specific=answer.company_specific, confirm=request.confirm)
-    if blockers:
-        raise HTTPException(status_code=409, detail=" ".join(blockers))
-    answer.status = "approved"
-    answer.approved_at = datetime.utcnow()
-    answer.updated_at = answer.approved_at
-    db.commit()
-    return _answer_dict(answer)
-
-
-@app.delete("/api/answers/{answer_id}", status_code=204)
-def delete_employer_answer(answer_id: int, db: Session = Depends(get_db)) -> None:
-    db.delete(_get_answer(db, answer_id))
-    db.commit()
+app.include_router(documents_router)
 
 
 # ---------------------------------------------------------------------
 # Analytics, recruiter/referral contacts and interview preparation
 # ---------------------------------------------------------------------
 
-@app.get("/api/analytics/funnel")
-def analytics_funnel(db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Application funnel from your own records. Rates stay hidden while the sample is too small."""
-    try:
-        return build_funnel(db)
-    except SQLAlchemyError as exc:
-        raise HTTPException(status_code=503, detail="The API cannot read application analytics.") from exc
-
-
-class ContactCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    kind: Literal["recruiter", "referral", "other"] = "recruiter"
-    role_title: str | None = Field(default=None, max_length=200)
-    company_name: str | None = Field(default=None, max_length=255)
-    email: str | None = Field(default=None, max_length=320)
-    linkedin_url: str | None = Field(default=None, max_length=500)
-    referral_status: Literal["none", "asked", "agreed", "declined", "submitted"] = "none"
-    follow_up_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    notes: str | None = Field(default=None, max_length=5000)
-
-    @field_validator("email")
-    @classmethod
-    def _valid_email(cls, value: str | None) -> str | None:
-        cleaned = (value or "").strip()
-        if cleaned and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", cleaned):
-            raise ValueError("Enter a valid email address.")
-        return cleaned or None
-
-    @field_validator("linkedin_url")
-    @classmethod
-    def _valid_url(cls, value: str | None) -> str | None:
-        cleaned = (value or "").strip()
-        if cleaned and not re.match(r"^https?://", cleaned, re.IGNORECASE):
-            raise ValueError("Profile links must be http(s) URLs.")
-        return cleaned or None
-
-
-class ContactUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    kind: Literal["recruiter", "referral", "other"] | None = None
-    role_title: str | None = Field(default=None, max_length=200)
-    company_name: str | None = Field(default=None, max_length=255)
-    email: str | None = Field(default=None, max_length=320)
-    linkedin_url: str | None = Field(default=None, max_length=500)
-    referral_status: Literal["none", "asked", "agreed", "declined", "submitted"] | None = None
-    follow_up_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    notes: str | None = Field(default=None, max_length=5000)
-
-
-class InteractionCreate(BaseModel):
-    kind: Literal["note", "call", "meeting"] = "note"
-    body: str = Field(min_length=1, max_length=5000)
-    job_id: int | None = Field(default=None, gt=0)
-
-
-class OutreachDraftRequest(BaseModel):
-    job_id: int | None = Field(default=None, gt=0)
-
-
-class PrepItemUpdate(BaseModel):
-    done: bool
-
-
-def _ensure_crm_tables(db: Session) -> None:
-    for table in (Contact.__table__, ContactInteraction.__table__, InterviewPrepItem.__table__):
-        table.create(bind=db.get_bind(), checkfirst=True)
-
-
-def _contact_dict(contact: Contact) -> dict[str, Any]:
-    return {
-        "id": contact.id, "name": contact.name, "kind": contact.kind, "role_title": contact.role_title,
-        "company_name": contact.company_name, "email": contact.email, "linkedin_url": contact.linkedin_url,
-        "referral_status": contact.referral_status, "follow_up_date": contact.follow_up_date, "notes": contact.notes,
-        "created_at": contact.created_at.isoformat(), "updated_at": contact.updated_at.isoformat(),
-    }
-
-
-def _interaction_dict(item: ContactInteraction) -> dict[str, Any]:
-    return {"id": item.id, "contact_id": item.contact_id, "kind": item.kind, "body": item.body, "job_id": item.job_id,
-            "status": item.status, "occurred_at": item.occurred_at.isoformat()}
-
-
-def _get_contact(db: Session, contact_id: int) -> Contact:
-    _ensure_crm_tables(db)
-    contact = db.get(Contact, contact_id)
-    if contact is None:
-        raise HTTPException(status_code=404, detail=f"Contact {contact_id} was not found.")
-    return contact
-
-
-@app.post("/api/contacts", status_code=201)
-def create_contact(request: ContactCreate, db: Session = Depends(get_db)) -> dict[str, Any]:
-    _ensure_crm_tables(db)
-    now = datetime.utcnow()
-    contact = Contact(**request.model_dump(), created_at=now, updated_at=now)
-    db.add(contact)
-    db.commit()
-    return _contact_dict(contact)
-
-
-@app.get("/api/contacts")
-def list_contacts(
-    kind: Literal["recruiter", "referral", "other"] | None = None,
-    company: str | None = Query(None, max_length=255),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    _ensure_crm_tables(db)
-    statement = select(Contact).order_by(Contact.name).limit(500)
-    if kind:
-        statement = statement.where(Contact.kind == kind)
-    if company:
-        statement = statement.where(func.lower(Contact.company_name) == company.strip().lower())
-    return {"items": [_contact_dict(c) for c in db.scalars(statement).all()]}
-
-
-@app.get("/api/contacts/{contact_id}")
-def get_contact(contact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    contact = _get_contact(db, contact_id)
-    history = db.scalars(select(ContactInteraction).where(ContactInteraction.contact_id == contact_id)
-                         .order_by(ContactInteraction.occurred_at.desc(), ContactInteraction.id.desc())).all()
-    return {**_contact_dict(contact), "interactions": [_interaction_dict(i) for i in history]}
-
-
-@app.patch("/api/contacts/{contact_id}")
-def update_contact(contact_id: int, request: ContactUpdate, db: Session = Depends(get_db)) -> dict[str, Any]:
-    contact = _get_contact(db, contact_id)
-    for field_name, value in request.model_dump(exclude_unset=True).items():
-        setattr(contact, field_name, value)
-    contact.updated_at = datetime.utcnow()
-    db.commit()
-    return _contact_dict(contact)
-
-
-@app.delete("/api/contacts/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, db: Session = Depends(get_db)) -> None:
-    contact = _get_contact(db, contact_id)
-    for item in db.scalars(select(ContactInteraction).where(ContactInteraction.contact_id == contact_id)).all():
-        db.delete(item)
-    db.delete(contact)
-    db.commit()
-
-
-@app.post("/api/contacts/{contact_id}/interactions", status_code=201)
-def add_contact_interaction(contact_id: int, request: InteractionCreate, db: Session = Depends(get_db)) -> dict[str, Any]:
-    _get_contact(db, contact_id)
-    item = ContactInteraction(contact_id=contact_id, kind=request.kind, body=request.body.strip(), job_id=request.job_id, status="recorded")
-    db.add(item)
-    db.commit()
-    return _interaction_dict(item)
-
-
-@app.post("/api/contacts/{contact_id}/outreach-draft", status_code=201)
-def draft_outreach(contact_id: int, request: OutreachDraftRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Draft a message for the user to read, edit and send THEMSELVES. JobPilot never sends anything."""
-    contact = _get_contact(db, contact_id)
-    job_info: dict[str, Any] | None = None
-    verified: list[str] = []
-    if request.job_id is not None:
-        job, company_name, selection, _ = _job_context(db, request.job_id)
-        job_info = {"title": job.title, "company": company_name}
-        verified = list(((selection or {}).get("coverage") or {}).get("verified_covered") or [])
-    draft = build_outreach_draft(contact=_contact_dict(contact), facts=load_profile_facts(db), job=job_info, verified_skills=verified)
-    item = ContactInteraction(contact_id=contact_id, kind="outreach_draft", body=draft["body"], job_id=request.job_id, status="draft")
-    db.add(item)
-    db.commit()
-    return {**_interaction_dict(item), "facts_used": draft["facts_used"], "warnings": draft["warnings"],
-            "sent": False, "note": "This is only a draft. JobPilot does not send messages; copy it, edit it and send it yourself."}
-
-
-@app.post("/api/interactions/{interaction_id}/mark-sent")
-def mark_outreach_sent(interaction_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Record that YOU sent a drafted message yourself (this does not send anything)."""
-    _ensure_crm_tables(db)
-    item = db.get(ContactInteraction, interaction_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail=f"Interaction {interaction_id} was not found.")
-    if item.kind != "outreach_draft":
-        raise HTTPException(status_code=409, detail="Only an outreach draft can be marked as sent.")
-    item.status = "sent_by_user"
-    item.kind = "message_sent"
-    item.occurred_at = datetime.utcnow()
-    db.commit()
-    return _interaction_dict(item)
-
-
-def _prep_progress(items: list[InterviewPrepItem]) -> dict[str, Any]:
-    done = sum(1 for item in items if item.done)
-    return {"done": done, "total": len(items), "percent": round(100.0 * done / len(items), 1) if items else 0.0}
-
-
-def _prep_response(db: Session, application_id: int) -> dict[str, Any]:
-    items = db.scalars(select(InterviewPrepItem).where(InterviewPrepItem.application_id == application_id)
-                       .order_by(InterviewPrepItem.id)).all()
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for item in items:
-        grouped.setdefault(item.category, []).append({"id": item.id, "text": item.text, "done": item.done})
-    return {"application_id": application_id, "progress": _prep_progress(list(items)), "categories": grouped}
-
-
-def _tracked_application(db: Session, application_id: int) -> dict[str, Any]:
-    if "applications" not in set(inspect(db.get_bind()).get_table_names()):
-        raise HTTPException(status_code=404, detail=f"Application {application_id} was not found.")
-    row = db.execute(text("SELECT id, job_id, status FROM applications WHERE id = :id"), {"id": application_id}).mappings().first()
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"Application {application_id} was not found.")
-    return dict(row)
-
-
-@app.post("/api/applications/{application_id}/interview-prep", status_code=201)
-def create_interview_prep(application_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Build a preparation plan from the real job. Existing progress is kept: only new items are added."""
-    _ensure_crm_tables(db)
-    application = _tracked_application(db, application_id)
-    job = db.get(Job, application["job_id"])
-    if job is None:
-        raise HTTPException(status_code=404, detail="The job for this application no longer exists.")
-    company_obj = db.get(Company, job.company_id)
-    match = _serialize_match(JobMatcher(candidate_profile=_candidate_profile()).match(job))
-    plan = build_interview_plan(
-        title=job.title, company=company_obj.name if company_obj else None,
-        required_skills=list(match.get("required_skills") or []), missing_skills=list(match.get("missing_required_skills") or []),
-        role_family=str(match.get("role_family") or "default"), stage=application["status"],
-    )
-    existing = {(i.category, i.text) for i in db.scalars(select(InterviewPrepItem).where(InterviewPrepItem.application_id == application_id)).all()}
-    for entry in plan:
-        if (entry["category"], entry["text"]) not in existing:
-            db.add(InterviewPrepItem(application_id=application_id, category=entry["category"], text=entry["text"]))
-    db.commit()
-    return _prep_response(db, application_id)
-
-
-@app.get("/api/applications/{application_id}/interview-prep")
-def get_interview_prep(application_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    _ensure_crm_tables(db)
-    _tracked_application(db, application_id)
-    return _prep_response(db, application_id)
-
-
-@app.patch("/api/interview-prep/{item_id}")
-def update_interview_prep_item(item_id: int, request: PrepItemUpdate, db: Session = Depends(get_db)) -> dict[str, Any]:
-    _ensure_crm_tables(db)
-    item = db.get(InterviewPrepItem, item_id)
-    if item is None:
-        raise HTTPException(status_code=404, detail=f"Preparation item {item_id} was not found.")
-    item.done = request.done
-    db.commit()
-    return _prep_response(db, item.application_id)
+app.include_router(crm_router)
 
 
 def _resume_version_summary(version: ResumeVersion) -> dict[str, Any]:

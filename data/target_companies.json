@@ -1082,10 +1082,24 @@
       "website": "https://www.paypal.com",
       "careers_url": "https://careers.pypl.com/home/",
       "integration": {
-        "provider": null,
-        "status": "official_career_page_only",
-        "verified": false,
-        "notes": "2026-11-29: the official page uses Eightfold, for which JobPilot has no connector. Use 'Add a job by link'."
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "paypal",
+          "site": "jobs",
+          "host": "https://paypal.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 57 jobs read limited to India by the site's own filter, 8 to review, no failures."
       }
     },
     {
@@ -1138,6 +1152,722 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the careers page showed no job-system link and no public board was found. Use 'Add a job by link'."
+      }
+    },
+    {
+      "id": "intel",
+      "name": "Intel",
+      "priority": 2,
+      "website": "https://www.intel.com",
+      "careers_url": "https://intel.wd1.myworkdayjobs.com/en-US/External",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "intel",
+          "site": "External",
+          "host": "https://intel.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 80 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "hpe",
+      "name": "Hewlett Packard Enterprise",
+      "priority": 2,
+      "website": "https://www.hpe.com",
+      "careers_url": "https://hpe.wd5.myworkdayjobs.com/en-US/Jobsathpe",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "hpe",
+          "site": "Jobsathpe",
+          "host": "https://hpe.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 276 jobs read limited to India by the site's own filter, 13 to review, no failures."
+      }
+    },
+    {
+      "id": "ebay",
+      "name": "eBay",
+      "priority": 2,
+      "website": "https://www.ebay.com",
+      "careers_url": "https://ebay.wd5.myworkdayjobs.com/en-US/apply",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "ebay",
+          "site": "apply",
+          "host": "https://ebay.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Location_Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 88 jobs read limited to India by the site's own filter, 3 to review, no failures."
+      }
+    },
+    {
+      "id": "hp",
+      "name": "HP",
+      "priority": 2,
+      "website": "https://www.hp.com",
+      "careers_url": "https://hp.wd5.myworkdayjobs.com/en-US/ExternalCareerSite",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "hp",
+          "site": "ExternalCareerSite",
+          "host": "https://hp.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Location_Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 80 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "appliedmaterials",
+      "name": "Applied Materials",
+      "priority": 2,
+      "website": "https://www.appliedmaterials.com",
+      "careers_url": "https://amat.wd1.myworkdayjobs.com/en-US/External",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "amat",
+          "site": "External",
+          "host": "https://amat.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 179 jobs read limited to India by the site's own filter, 2 to review, no failures."
+      }
+    },
+    {
+      "id": "motorolasolutions",
+      "name": "Motorola Solutions",
+      "priority": 2,
+      "website": "https://www.motorolasolutions.com",
+      "careers_url": "https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "motorolasolutions",
+          "site": "Careers",
+          "host": "https://motorolasolutions.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 34 jobs read limited to India by the site's own filter, 3 to review, no failures."
+      }
+    },
+    {
+      "id": "micron",
+      "name": "Micron",
+      "priority": 2,
+      "website": "https://www.micron.com",
+      "careers_url": "https://micron.wd1.myworkdayjobs.com/en-US/External",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "micron",
+          "site": "External",
+          "host": "https://micron.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 338 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "marvell",
+      "name": "Marvell",
+      "priority": 2,
+      "website": "https://www.marvell.com",
+      "careers_url": "https://marvell.wd1.myworkdayjobs.com/en-US/MarvellCareers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "marvell",
+          "site": "MarvellCareers",
+          "host": "https://marvell.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 59 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "cadence",
+      "name": "Cadence",
+      "priority": 2,
+      "website": "https://www.cadence.com",
+      "careers_url": "https://cadence.wd1.myworkdayjobs.com/en-US/External_Careers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "cadence",
+          "site": "External_Careers",
+          "host": "https://cadence.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Location_Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 211 jobs read limited to India by the site's own filter, 1 to review, no failures."
+      }
+    },
+    {
+      "id": "guidewire",
+      "name": "Guidewire",
+      "priority": 2,
+      "website": "https://www.guidewire.com",
+      "careers_url": "https://guidewire.wd5.myworkdayjobs.com/en-US/external",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "guidewire",
+          "site": "external",
+          "host": "https://guidewire.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 64 jobs read limited to India by the site's own filter, 2 to review, no failures."
+      }
+    },
+    {
+      "id": "f5",
+      "name": "F5",
+      "priority": 2,
+      "website": "https://www.f5.com",
+      "careers_url": "https://ffive.wd5.myworkdayjobs.com/en-US/f5jobs",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "ffive",
+          "site": "f5jobs",
+          "host": "https://ffive.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 43 jobs read limited to India by the site's own filter, 2 to review, no failures."
+      }
+    },
+    {
+      "id": "proofpoint",
+      "name": "Proofpoint",
+      "priority": 2,
+      "website": "https://www.proofpoint.com",
+      "careers_url": "https://proofpoint.wd5.myworkdayjobs.com/en-US/ProofpointCareers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "proofpoint",
+          "site": "ProofpointCareers",
+          "host": "https://proofpoint.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 21 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "sprinklr",
+      "name": "Sprinklr",
+      "priority": 2,
+      "website": "https://www.sprinklr.com",
+      "careers_url": "https://sprinklr.wd1.myworkdayjobs.com/en-US/careers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "sprinklr",
+          "site": "careers",
+          "host": "https://sprinklr.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 16 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "genesys",
+      "name": "Genesys",
+      "priority": 2,
+      "website": "https://www.genesys.com",
+      "careers_url": "https://genesys.wd1.myworkdayjobs.com/en-US/Genesys",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "genesys",
+          "site": "Genesys",
+          "host": "https://genesys.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 9 jobs read limited to India by the site's own filter, 1 to review, no failures."
+      }
+    },
+    {
+      "id": "zendesk",
+      "name": "Zendesk",
+      "priority": 2,
+      "website": "https://www.zendesk.com",
+      "careers_url": "https://zendesk.wd1.myworkdayjobs.com/en-US/zendesk",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "zendesk",
+          "site": "zendesk",
+          "host": "https://zendesk.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 12 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "broadcom",
+      "name": "Broadcom",
+      "priority": 2,
+      "website": "https://www.broadcom.com",
+      "careers_url": "https://broadcom.wd1.myworkdayjobs.com/en-US/External_Career",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "broadcom",
+          "site": "External_Career",
+          "host": "https://broadcom.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 75 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "crowdstrike",
+      "name": "CrowdStrike",
+      "priority": 2,
+      "website": "https://www.crowdstrike.com",
+      "careers_url": "https://crowdstrike.wd5.myworkdayjobs.com/en-US/crowdstrikecareers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "crowdstrike",
+          "site": "crowdstrikecareers",
+          "host": "https://crowdstrike.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 34 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "sabre",
+      "name": "Sabre",
+      "priority": 2,
+      "website": "https://www.sabre.com",
+      "careers_url": "https://sabre.wd1.myworkdayjobs.com/en-US/SabreJobs",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "sabre",
+          "site": "SabreJobs",
+          "host": "https://sabre.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "locationCountry": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 24 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "qualys",
+      "name": "Qualys",
+      "priority": 2,
+      "website": "https://www.qualys.com",
+      "careers_url": "https://qualys.wd5.myworkdayjobs.com/en-US/Careers",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "qualys",
+          "site": "Careers",
+          "host": "https://qualys.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 154 jobs read limited to India by the site's own filter, 8 to review, no failures."
+      }
+    },
+    {
+      "id": "smartsheet",
+      "name": "Smartsheet",
+      "priority": 2,
+      "website": "https://www.smartsheet.com",
+      "careers_url": "https://job-boards.greenhouse.io/smartsheet",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "smartsheet"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 75 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "purestorage",
+      "name": "Everpure (Pure Storage)",
+      "priority": 2,
+      "website": "https://www.purestorage.com",
+      "careers_url": "https://job-boards.greenhouse.io/purestorage",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "purestorage"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 462 jobs read, 1 to review, no failures."
+      }
+    },
+    {
+      "id": "fivetran",
+      "name": "Fivetran",
+      "priority": 2,
+      "website": "https://www.fivetran.com",
+      "careers_url": "https://job-boards.greenhouse.io/fivetran",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "fivetran"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 174 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "onetrust",
+      "name": "OneTrust",
+      "priority": 2,
+      "website": "https://www.onetrust.com",
+      "careers_url": "https://job-boards.greenhouse.io/onetrust",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "onetrust"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 114 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "netskope",
+      "name": "Netskope",
+      "priority": 2,
+      "website": "https://www.netskope.com",
+      "careers_url": "https://job-boards.greenhouse.io/netskope",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "netskope"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 133 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "coinbase",
+      "name": "Coinbase",
+      "priority": 2,
+      "website": "https://www.coinbase.com",
+      "careers_url": "https://job-boards.greenhouse.io/coinbase",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "coinbase"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 219 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "samsara",
+      "name": "Samsara",
+      "priority": 2,
+      "website": "https://www.samsara.com",
+      "careers_url": "https://job-boards.greenhouse.io/samsara",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "samsara"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 309 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "tekion",
+      "name": "Tekion",
+      "priority": 2,
+      "website": "https://www.tekion.com",
+      "careers_url": "https://jobs.ashbyhq.com/tekion",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "tekion"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: postings name the company and its web address. Read-only dry run on 2026-12-23: 45 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "sarvam",
+      "name": "Sarvam AI",
+      "priority": 2,
+      "website": "https://www.sarvam.ai",
+      "careers_url": "https://jobs.ashbyhq.com/sarvam",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "sarvam"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: postings name the company and its web address. Read-only dry run on 2026-12-23: 47 jobs read, 1 to review, no failures."
+      }
+    },
+    {
+      "id": "paytm",
+      "name": "Paytm",
+      "priority": 2,
+      "website": "https://www.paytm.com",
+      "careers_url": "https://jobs.lever.co/paytm",
+      "integration": {
+        "provider": "lever",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "site": "paytm",
+          "region": "global"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: postings name the company. Read-only dry run on 2026-12-23: 186 jobs read, 0 to review, no failures."
+      }
+    },
+    {
+      "id": "hevodata",
+      "name": "Hevo Data",
+      "priority": 2,
+      "website": "https://www.hevodata.com",
+      "careers_url": "https://jobs.lever.co/hevodata",
+      "integration": {
+        "provider": "lever",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "site": "hevodata",
+          "region": "global"
+        },
+        "validated_at": "2026-12-23",
+        "notes": "Ownership: postings name the company. Read-only dry run on 2026-12-23: 38 jobs read, 2 to review, no failures."
       }
     }
   ]

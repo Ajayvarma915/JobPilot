@@ -320,6 +320,7 @@ class JobDescriptionAnalyzer:
         ),
     }
 
+    # Short forms are matched as written ("BE", "MS"), never as the words "be", "me" or a unit like "200 ms".
     EDUCATION_PATTERNS: dict[str, tuple[str, ...]] = {
         "phd": (
             r"\bph\.?d\.?\b",
@@ -327,25 +328,22 @@ class JobDescriptionAnalyzer:
             r"\bdoctoral degree\b",
         ),
         "master": (
-            r"\bmaster'?s?\b",
-            r"\bmasters?\s+degree\b",
-            r"\bm\.?s\.?\b",
-            r"\bm\.?tech\b",
-            r"\bm\.?e\.?\b",
+            r"\bmaster['’]?s\b",
+            r"\bmaster (?:of (?:science|technology|engineering|computer)|degree)\b",
+            r"\bm\.\s?(?:s|e)\.(?!\w)",
+            r"\bm\.?\s?tech\b",
+            r"\bm\.?sc\b",
             r"\bmba\b",
-            r"\bmaster of science\b",
-            r"\bmaster of technology\b",
+            r"(?-i:\bMS\b)(?!\s*(?:Office|SQL|Excel|Word|Azure|Dynamics|Windows|Teams|Access|Project|Outlook|PowerPoint|Visio))",
+            r"(?-i:\bME\b)(?=\s*(?:/|degree\b))|(?-i:/\s?ME\b)",
         ),
         "bachelor": (
-            r"\bbachelor'?s?\b",
-            r"\bbachelors?\s+degree\b",
-            r"\bb\.?s\.?\b",
-            r"\bb\.?e\.?\b",
-            r"\bb\.?tech\b",
-            r"\bb\.?a\.?\b",
-            r"\bbachelor of science\b",
-            r"\bbachelor of engineering\b",
-            r"\bbachelor of technology\b",
+            r"\bbachelor['’]?s?\b",
+            r"\bb\.\s?(?:s|e|a)\.(?!\w)",
+            r"\bb\.?\s?tech\b",
+            r"\bb\.?sc\b",
+            r"(?-i:\bBS\b)",
+            r"(?-i:\bBE\b)(?=\s*(?:/|,| in\b| degree\b| or\b))|(?-i:/\s?BE\b)",
         ),
     }
 
@@ -434,10 +432,12 @@ class JobDescriptionAnalyzer:
             )
         )
 
-        title_degree = self._extract_education(clean_title)
-
-        if "phd" in title_degree and "phd" not in required_education:
-            required_education.append("phd")
+        # Several degrees in the minimum qualifications are alternatives ("Bachelor's or Master's"),
+        # so only the lowest one is required. A PhD named in the job title is compulsory.
+        if "phd" in self._extract_education(clean_title):
+            required_education = ["phd"]
+        else:
+            required_education = required_education[:1]  # ordered bachelor, master, phd
 
         preferred_education = [
             degree

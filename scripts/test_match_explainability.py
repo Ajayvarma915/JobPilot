@@ -67,12 +67,12 @@ def test_weights_validation() -> None:
         pass
     else:
         raise AssertionError("a corrupt weights file must raise, not silently use defaults")
-    check(match_weights.load_match_weights()["role"] == 25.0, "the shipped data/match_weights.json is valid")
+    check(abs(sum(match_weights.load_match_weights().values()) - 100.0) < 0.01, "the shipped data/match_weights.json is valid")
 
 
 def test_weights_change_the_score_and_cache_key() -> None:
     profile = build_candidate_profile()
-    default = JobMatcher(profile).match(_job())
+    default = JobMatcher(profile, weights=match_weights.DEFAULT_WEIGHTS).match(_job())
     heavy_skills = {**match_weights.DEFAULT_WEIGHTS, "role": 10.0, "skills": 35.0}
     shifted = JobMatcher(profile, weights=heavy_skills).match(_job())
     check(shifted.weights_used["skills"] == 35.0, "weights echoed in the result")

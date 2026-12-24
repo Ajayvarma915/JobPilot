@@ -62,7 +62,8 @@ def main() -> int:
         real = PROJECT_ROOT / "jobpilot.db"
         if real.is_file():
             shutil.copyfile(real, database)
-        env = {**os.environ, "JOBPILOT_DATABASE_PATH": str(database), "PYTHONIOENCODING": "utf-8", "PYTHONWARNINGS": "ignore"}
+        env = {**os.environ, "JOBPILOT_DATABASE_PATH": str(database), "PYTHONIOENCODING": "utf-8",
+               "JOBPILOT_CANDIDATE_FILE": str(PROJECT_ROOT / "data" / "candidate.example.json"), "PYTHONWARNINGS": "ignore"}
         env.pop("JOBPILOT_API_TOKEN", None)
 
         for name in names:

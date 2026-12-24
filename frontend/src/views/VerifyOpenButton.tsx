@@ -23,7 +23,7 @@ const LABELS: Record<string, string> = {
 
 // Asks the API to re-read the job's own career source. It only ever marks a job closed when the
 // source answered normally and no longer lists it; failures and doubtful answers change nothing.
-export function VerifyOpenButton({ jobId, lastSeenAt }: { jobId: number; lastSeenAt: string | null }) {
+export function VerifyOpenButton({ jobId }: { jobId: number }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,10 +42,10 @@ export function VerifyOpenButton({ jobId, lastSeenAt }: { jobId: number; lastSee
   };
 
   return (
-    <div className="flex flex-col items-start gap-1 lg:items-end">
-      <button className="secondary-button !px-3 !py-2" onClick={verify} disabled={busy} title="Re-read the employer's career source to see whether this job is still listed">
+    <div className="flex flex-col items-start gap-1">
+      <button className="secondary-button" onClick={verify} disabled={busy} title="Re-read the employer's career source to see whether this job is still listed">
         {busy ? <LoaderCircle size={13} className="loading-ring" /> : <RefreshCw size={13} />}
-        {busy ? "Checking..." : "Check if still open"}
+        {busy ? "Checking…" : "Check if still open"}
       </button>
       {result && (
         <p className={`max-w-64 text-xs leading-4 ${TONES[result.status]}`}>
@@ -53,9 +53,6 @@ export function VerifyOpenButton({ jobId, lastSeenAt }: { jobId: number; lastSee
         </p>
       )}
       {error && <p className="text-xs text-rose-300">{error}</p>}
-      {!result && !error && lastSeenAt && (
-        <p className="text-xs text-slate-500">Last seen listed: {new Date(lastSeenAt).toLocaleDateString()}</p>
-      )}
     </div>
   );
 }

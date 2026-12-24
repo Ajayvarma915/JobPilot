@@ -23,6 +23,15 @@ function Test-JobPilotRunning {
     } catch { return $false }
 }
 
+# The optional local AI: start Ollama if it is installed and not already answering. The app works without it.
+function Start-LocalAI {
+    $ollama = Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama.exe"
+    if (-not (Test-Path $ollama)) { return }
+    try { Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 2 | Out-Null }
+    catch { Start-Process -FilePath $ollama -ArgumentList "serve" -WindowStyle Hidden }
+}
+Start-LocalAI
+
 if (Test-JobPilotRunning) {
     Write-Host "JobPilot is already running."
     if (-not $Background) { Start-Process $address }

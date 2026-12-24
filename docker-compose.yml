@@ -12,6 +12,8 @@ services:
         required: false
     environment:
       JOBPILOT_DATABASE_PATH: /app/storage/jobpilot.db
+      # Your facts (see data/candidate.example.json); copy the file into the storage volume.
+      JOBPILOT_CANDIDATE_FILE: /app/storage/candidate.json
       # The model runs on the host; reach it from the container.
       JOBPILOT_OLLAMA_BASE_URL: ${JOBPILOT_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     extra_hosts:

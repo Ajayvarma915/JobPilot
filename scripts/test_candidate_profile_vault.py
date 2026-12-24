@@ -10,9 +10,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 
-MASTER_RESUME_TEXT = """Ajay Varma Kammampati
-ajay.varma@example.com | +91 90000 11111 | Hyderabad, India
-https://www.linkedin.com/in/ajay-varma | https://github.com/ajayvarma
+MASTER_RESUME_TEXT = """Nikhil Sample Rao
+nikhil.rao@example.com | +91 90000 11111 | Hyderabad, India
+https://www.linkedin.com/in/example-candidate | https://github.com/example-candidate
 
 TECHNICAL SKILLS
 Python, JavaScript, React.js, FastAPI, SQL
@@ -125,12 +125,12 @@ class CandidateProfileVaultTests(unittest.TestCase):
         response = self.client.patch(
             f"/api/applications/{first_id}/preparation",
             json={
-                "contact_name": "Ajay Varma Kammampati",
-                "email": "ajay@example.com",
+                "contact_name": "Nikhil Sample Rao",
+                "email": "nikhil@example.com",
                 "phone": "+91 90000 11111",
                 "current_location": "Hyderabad, India",
-                "linkedin_url": "https://www.linkedin.com/in/ajay-varma",
-                "github_url": "https://github.com/ajayvarma",
+                "linkedin_url": "https://www.linkedin.com/in/example-candidate",
+                "github_url": "https://github.com/example-candidate",
                 "current_employer": "Tata Consultancy Services",
                 "current_title": "Systems Engineer",
                 "years_experience": "1 year",
@@ -140,16 +140,16 @@ class CandidateProfileVaultTests(unittest.TestCase):
 
         profile = self.client.get("/api/applications/candidate-profile")
         self.assertEqual(profile.status_code, 200, profile.text)
-        self.assertEqual(profile.json()["profile"]["contact_name"], "Ajay Varma Kammampati")
-        self.assertEqual(profile.json()["profile"]["email"], "ajay@example.com")
+        self.assertEqual(profile.json()["profile"]["contact_name"], "Nikhil Sample Rao")
+        self.assertEqual(profile.json()["profile"]["email"], "nikhil@example.com")
         self.assertEqual(profile.json()["profile_source"], "application_preparation")
 
         second_id = self.create_application(2)
         new_preparation = self.client.get(f"/api/applications/{second_id}/preparation")
         self.assertEqual(new_preparation.status_code, 200, new_preparation.text)
         saved_profile = new_preparation.json()["profile"]
-        self.assertEqual(saved_profile["contact_name"], "Ajay Varma Kammampati")
-        self.assertEqual(saved_profile["email"], "ajay@example.com")
+        self.assertEqual(saved_profile["contact_name"], "Nikhil Sample Rao")
+        self.assertEqual(saved_profile["email"], "nikhil@example.com")
         self.assertEqual(saved_profile["current_employer"], "Tata Consultancy Services")
 
     def test_global_profile_edit_syncs_only_changed_fields(self) -> None:
@@ -157,7 +157,7 @@ class CandidateProfileVaultTests(unittest.TestCase):
         self.client.patch(
             f"/api/applications/{first_id}/preparation",
             json={
-                "contact_name": "Ajay Varma",
+                "contact_name": "Nikhil Rao",
                 "email": "old@example.com",
                 "phone": "+91 90000 11111",
                 "current_location": "Hyderabad, India",
@@ -177,7 +177,7 @@ class CandidateProfileVaultTests(unittest.TestCase):
         second = self.client.get(f"/api/applications/{second_id}/preparation").json()
         self.assertEqual(first["profile"]["email"], "new@example.com")
         self.assertEqual(second["profile"]["email"], "new@example.com")
-        self.assertEqual(second["profile"]["contact_name"], "Ajay Varma")
+        self.assertEqual(second["profile"]["contact_name"], "Nikhil Rao")
 
     def test_master_resume_import_parses_contact_and_resume_facts(self) -> None:
         resume = self.tracker_module.MASTER_RESUME_DIRECTORY / "master_resume.txt"
@@ -189,8 +189,8 @@ class CandidateProfileVaultTests(unittest.TestCase):
         )
         self.assertEqual(imported.status_code, 200, imported.text)
         body = imported.json()
-        self.assertEqual(body["profile"]["contact_name"], "Ajay Varma Kammampati")
-        self.assertEqual(body["profile"]["email"], "ajay.varma@example.com")
+        self.assertEqual(body["profile"]["contact_name"], "Nikhil Sample Rao")
+        self.assertEqual(body["profile"]["email"], "nikhil.rao@example.com")
         self.assertEqual(body["profile"]["current_location"], "Hyderabad, India")
         self.assertEqual(body["source_resume_filename"], "master_resume.txt")
         self.assertEqual(body["profile_source"], "master_resume")

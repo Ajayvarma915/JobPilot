@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, RefreshCw, TrendingUp } from "lucide-react";
+import { LoaderCircle, RefreshCw } from "lucide-react";
 import { API_BASE } from "../config";
-import { EmptyState, MetricCard, SectionHeading } from "../components";
+import { SectionHeading } from "../components";
+import { CompanyTile } from "../components/ui/company-tile";
 import { errorText } from "../lib";
+import { formatDay, sentence } from "../lib/format";
 
 interface Funnel {
   counts: Record<string, number>;
@@ -68,13 +70,12 @@ export function InsightsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeading
-        eyebrow="Insights"
-        title="Your application funnel"
-        description="Counted from your own tracked applications. Nothing is estimated, and percentages stay hidden until there are enough applications for them to mean something."
+        title="Progress"
+        description="Counted from your tracked applications. Percentages stay hidden until there are enough to mean something."
         right={
-          <button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-800/50 px-3 py-2 text-xs font-medium text-slate-200 disabled:opacity-60">
+          <button type="button" onClick={refresh} disabled={loading} className="secondary-button">
             {loading ? <LoaderCircle className="loading-ring h-3.5 w-3.5" /> : <RefreshCw size={14} />}
             Refresh
           </button>
@@ -90,43 +91,68 @@ export function InsightsView() {
 
       {data && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {STAGES.map((stage) => (
-              <MetricCard key={stage.key} label={stage.label} value={data.counts[stage.key] ?? 0} caption={stage.caption} icon={TrendingUp} iconStyle="text-blue-300" />
-            ))}
+          <div className="grid gap-4 lg:grid-cols-12">
+            <section className="panel rounded-2xl p-5 lg:col-span-8" aria-label="From tracked to offer">
+              <h2 className="section-title">From tracked to offer</h2>
+              <ol className="mt-4 space-y-3">
+                {STAGES.filter((stage) => stage.key !== "rejections").map((stage) => {
+                  const value = data.counts[stage.key] ?? 0;
+                  const most = Math.max(1, data.counts.tracked ?? 0);
+                  return (
+                    <li key={stage.key} className="grid grid-cols-[96px_minmax(0,1fr)_40px] items-center gap-3" title={stage.caption}>
+                      <span className="text-[13px] text-slate-300">{stage.label}</span>
+                      <span className="h-5 rounded-r-[4px] bg-slate-900" aria-hidden="true">
+                        <span className="block h-full rounded-r-[4px] bg-bar" style={{ width: `${(value / most) * 100}%` }} />
+                      </span>
+                      <span className="text-right font-display text-xl font-bold tabular-nums">{value}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-4 border-t border-slate-800 pt-3 text-[13px] text-slate-500">
+                {data.counts.rejections ?? 0} rejected. A rejection still counts as a response.
+              </p>
+            </section>
+
+            <section className="panel rounded-2xl p-5 lg:col-span-4" aria-label="Rates">
+              <h2 className="section-title">Rates</h2>
+              {data.rates ? (
+                <dl className="mt-3 space-y-3">
+                  {Object.entries(data.rates).map(([name, value]) => (
+                    <div key={name} className="flex flex-col-reverse">
+                      <dt className="text-[13px] capitalize text-slate-400">{name.replace(/_/g, " ")}</dt>
+                      <dd className="font-display text-[32px] font-bold leading-none tabular-nums text-slate-100">{value === null ? "—" : `${value}%`}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <>
+                  <p className="mt-3 font-display text-[28px] font-bold leading-8 tabular-nums text-slate-100">
+                    {data.counts.applied ?? 0}<span className="text-slate-500"> of {data.min_applied_for_rates} sent</span>
+                  </p>
+                  <div className="mt-2 h-2 rounded-r-[4px] bg-slate-900" aria-hidden="true">
+                    <div className="h-full rounded-r-[4px] bg-bar" style={{ width: `${Math.min(100, ((data.counts.applied ?? 0) / data.min_applied_for_rates) * 100)}%` }} />
+                  </div>
+                  <p className="mt-2 text-[13px] leading-5 text-slate-300">{data.rates_hidden_reason}</p>
+                </>
+              )}
+            </section>
           </div>
 
           <section className="panel rounded-2xl p-5">
-            <h3 className="text-sm font-semibold text-slate-100">Rates</h3>
-            {data.rates ? (
-              <ul className="mt-3 grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
-                {Object.entries(data.rates).map(([name, value]) => (
-                  <li key={name} className="flex justify-between rounded-xl border border-slate-800/80 px-3 py-2">
-                    <span>{name.replace(/_/g, " ")}</span>
-                    <span className="tabular-nums text-slate-100">{value === null ? "—" : `${value}%`}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-xs text-slate-400">{data.rates_hidden_reason}</p>
-            )}
-          </section>
-
-          <section className="panel rounded-2xl p-5">
-            <h3 className="text-sm font-semibold text-slate-100">Upcoming follow-ups</h3>
+            <h2 className="section-title">Upcoming follow-ups</h2>
             {data.upcoming_follow_ups.length === 0 ? (
-              <EmptyState icon={TrendingUp} title="No follow-ups scheduled" message="Set a follow-up date on an application and it will appear here." />
+              <p className="mt-2 text-[13px] text-slate-500">None scheduled. Set a follow-up date on an application and it appears here.</p>
             ) : (
               <ul className="mt-3 grid gap-2 text-xs text-slate-300">
                 {data.upcoming_follow_ups.map((item) => (
                   <li key={item.application_id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-slate-800/80 px-3 py-2">
                     <span>
-                      <span className="font-medium text-slate-100">{item.title}</span> · {item.company} · {item.status}
+                      <span className="font-medium text-slate-100">{item.title}</span> · {item.company} · {sentence(item.status)}
                       {item.next_action && <span className="text-slate-500"> — {item.next_action}</span>}
                     </span>
                     <span className={item.overdue ? "text-rose-300" : "text-slate-400"}>
-                      {item.follow_up_date}
-                      {item.overdue && " (overdue)"}
+                      {item.overdue ? "Overdue since " : "Due "}{formatDay(item.follow_up_date)}
                     </span>
                   </li>
                 ))}
@@ -136,10 +162,10 @@ export function InsightsView() {
 
           {data.by_company.length > 0 && (
             <section className="panel rounded-2xl p-5">
-              <h3 className="text-sm font-semibold text-slate-100">By company</h3>
+              <h2 className="section-title">By company</h2>
               <table className="mt-3 w-full border-collapse text-left text-xs text-slate-300">
                 <thead>
-                  <tr className="border-b border-slate-700/60 text-xs uppercase tracking-[0.14em] text-slate-500">
+                  <tr className="border-b border-slate-700/60 text-xs font-medium text-slate-500">
                     <th className="py-2 pr-3 font-semibold">Company</th>
                     <th className="py-2 pr-3 text-right font-semibold">Applied</th>
                     <th className="py-2 pr-3 text-right font-semibold">Responses</th>
@@ -150,7 +176,7 @@ export function InsightsView() {
                 <tbody>
                   {data.by_company.map((row) => (
                     <tr key={row.company} className="border-b border-slate-800/70">
-                      <td className="py-2 pr-3 text-slate-100">{row.company}</td>
+                      <td className="py-2 pr-3 text-slate-100"><span className="flex items-center gap-2.5 font-semibold"><CompanyTile name={row.company} size={28} />{row.company}</span></td>
                       <td className="py-2 pr-3 text-right tabular-nums">{row.applied}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{row.responded}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{row.interviews}</td>

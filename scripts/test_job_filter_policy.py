@@ -135,7 +135,7 @@ Preferred qualifications
 
     check(
         _candidate_experience_years() >= 1.0,
-        "Candidate tenure should reflect the September 2025 TCS start date.",
+        "Experience is counted from the start date in the candidate file.",
     )
 
     check(

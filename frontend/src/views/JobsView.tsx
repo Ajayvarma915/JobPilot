@@ -1,13 +1,183 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  BriefcaseBusiness,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  ExternalLink,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { VerifyOpenButton } from "./VerifyOpenButton";
 import { ApplyCheckPanel } from "./ApplyCheckPanel";
 import { UpdateJobsButton } from "./UpdateJobsButton";
 import { AddJobByLink } from "./AddJobByLink";
-import { type FormEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, ExternalLink, Filter, Globe2, LoaderCircle, MapPin, Plus, RefreshCw, Search, Sparkles, Target } from "lucide-react";
-import { CompensationBadge, EmptyState, MatchBadge, MatchDetails, SearchableFilter, SectionHeading } from "../components";
-import { compactText, formatNumber, sourceLabel } from "../lib";
+import { CompensationBadge, EmptyState, MatchDetails, SearchableFilter } from "../components";
+import { CompanyTile } from "../components/ui/company-tile";
+import { Drawer } from "../components/ui/drawer";
+import { ScoreRing } from "../components/ui/score-ring";
+import { Segmented } from "../components/ui/segmented";
+import { cn } from "../lib/cn";
+import { useMediaQuery } from "../lib/use-media-query";
+import { formatNumber, sourceLabel } from "../lib";
+import { formatDay } from "../lib/format";
 import { type CareerLevelFilter, type FilterOption, type Job, type JobFilters, type JobTitleSuggestion, type ReviewScope, type RoleScopeFilter } from "../types";
+
+const PAGE_SIZE = 10;
+
+const RATING_CHIP = { strong_match: "chip-have", good_match: "chip-have", review: "chip-check", low_match: "chip-miss" } as const;
+
+const SCOPE_HINT: Record<ReviewScope, string> = {
+  main: "Jobs in India that fit your experience, best match first.",
+  remote: "Remote roles not limited to another country. Check each posting; the location filter does not apply.",
+  review: "Right role and place, but something is unclear, often the years of experience. Accept the ones that look right.",
+  dismissed: "Jobs you dismissed. Restore one to bring it back.",
+};
+
+// Postings often arrive as one long paragraph; give the usual section headings their own lines.
+function readable(description: string): string {
+  return description
+    .replace(/[ \t]*((?:Minimum|Basic|Preferred|Required) qualifications?:|Responsibilities:|Requirements:|About the (?:job|role|team):)/gi, "\n\n$1\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// A short line with no closing punctuation is a section heading in most postings.
+const isHeading = (line: string) => line.length <= 60 && /^[A-Z]/.test(line) && !/[.,;!]$/.test(line) && line.split(/\s+/).length <= 8;
+
+function Posting({ description }: { description: string }) {
+  const lines = readable(description).split("\n").map((line) => line.trim()).filter(Boolean);
+  return (
+    <section aria-label="Posting" className="border-t border-slate-800 pt-4">
+      <h3 className="section-title">Posting</h3>
+      {lines.length === 0 ? (
+        <p className="mt-2 text-[13px] text-slate-500">The posting has no description.</p>
+      ) : (
+        <div className="mt-2 max-w-[72ch] space-y-2 text-[13px] leading-6 text-slate-400">
+          {lines.map((line, index) => (
+            isHeading(line)
+              ? <h4 key={index} className="pt-2 font-semibold text-slate-200">{line}</h4>
+              : <p key={index}>{line}</p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface DetailProps {
+  job: Job;
+  tracked: boolean;
+  tracking: boolean;
+  onTrack: (job: Job) => void;
+  onTailor: (job: Job) => void;
+  onReviewDecision: (jobId: number, decision: "accept" | "dismiss" | "reset") => void;
+}
+
+// What the posting asks for, set against your profile (the facts read from your resume, as the score uses them).
+export function SkillEvidence({ job }: { job: Job }) {
+  const match = job.match;
+  if (!match || match.required_skills.length + match.preferred_skills.length === 0) return null;
+  const groups = [
+    { title: "Required", skills: match.required_skills, have: match.matched_required_skills },
+    { title: "Nice to have", skills: match.preferred_skills, have: match.matched_preferred_skills },
+  ].filter((group) => group.skills.length > 0);
+
+  const unconfirmed = match.unconfirmed_skills ?? [];
+
+  return (
+    <section aria-label="Skills the job asks for" className="space-y-3">
+      {groups.map((group) => (
+        <div key={group.title}>
+          <h3 className="text-[13px] font-semibold text-slate-200">
+            {group.title}: <span className="tabular-nums">{group.skills.filter((skill) => group.have.includes(skill)).length} of {group.skills.length}</span> in your profile
+          </h3>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {group.skills.map((skill) => {
+              const found = group.have.includes(skill);
+              const check = found && unconfirmed.includes(skill);
+              return (
+                <li key={skill} className={cn("chip", check ? "chip-check" : found ? "chip-have" : "chip-miss")}>
+                  {check ? <CircleHelp size={12} aria-label="Not confirmed" /> : found ? <Check size={12} aria-label="Found" /> : <X size={12} aria-label="Not found" />}
+                  {skill}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      {unconfirmed.length > 0 && (
+        <p className="text-xs text-slate-400">A skill with a question mark is in your profile, but no statement you confirmed names it. Check it on the Resume screen.</p>
+      )}
+    </section>
+  );
+}
+
+function JobDetail({ job, tracked, tracking, onTrack, onTailor, onReviewDecision }: DetailProps) {
+  const company = job.company?.name || "Unknown company";
+  const source = sourceLabel(job.source);
+  return (
+    <article className="space-y-4">
+      <header className="flex items-start gap-3">
+        <CompanyTile name={job.company?.name} size={48} />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xl font-bold leading-6 text-slate-100">{job.title}</h2>
+          <p className="mt-0.5 text-[13px] text-slate-400" title={job.all_locations && job.all_locations !== job.location ? `All listed locations: ${job.all_locations}` : undefined}>
+            {[company, job.location, job.experience_level, company.toLowerCase().startsWith(source.toLowerCase()) ? "" : source].filter(Boolean).join(" · ")}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {job.match && <span className={cn("chip", RATING_CHIP[job.match.recommendation])}>{job.match.recommendation_label}</span>}
+            <CompensationBadge compensation={job.compensation} />
+            {job.last_seen_at && <span className="text-xs text-slate-500">Listed as of {formatDay(job.last_seen_at)}</span>}
+          </div>
+        </div>
+        <ScoreRing match={job.match} size={60} />
+      </header>
+
+      <div className="flex flex-wrap items-start gap-2 border-b border-slate-800 pb-3 lg:sticky lg:-top-5 lg:z-10 lg:-mx-5 lg:bg-surface lg:px-5 lg:pt-3">
+        {job.review?.status === "pending" && (
+          <>
+            <button className="primary-button" onClick={() => onReviewDecision(job.id, "accept")} title="Show this job with your normal jobs">Accept</button>
+            <button className="secondary-button" onClick={() => onReviewDecision(job.id, "dismiss")} title="Hide this job">Dismiss</button>
+          </>
+        )}
+        {job.review?.status === "dismissed" && (
+          <button className="secondary-button" onClick={() => onReviewDecision(job.id, "reset")} title="Put this job back in your review list">Restore</button>
+        )}
+        <button className={job.review?.status === "pending" ? "secondary-button" : "primary-button"} onClick={() => onTailor(job)}>Tailor resume</button>
+        <a className="secondary-button" href={job.url} target="_blank" rel="noreferrer">Open posting <ExternalLink size={13} /></a>
+        <button className="secondary-button" onClick={() => onTrack(job)} disabled={tracked || tracking} title={tracked ? "Already tracked" : "Add this job to your applications"}>
+          {tracking ? <LoaderCircle size={13} className="loading-ring" /> : tracked ? <CheckCircle2 size={13} /> : <Plus size={13} />}
+          {tracking ? "Saving…" : tracked ? "Tracked" : "Track"}
+        </button>
+        <VerifyOpenButton key={job.id} jobId={job.id} />
+      </div>
+
+      {job.review && job.review.status !== "accepted" && job.review.reasons.length > 0 && (
+        <ul className="space-y-1 rounded-lg border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-[13px] text-amber-100">
+          {job.review.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+        </ul>
+      )}
+
+      <ApplyCheckPanel key={job.id} jobId={job.id} />
+
+      <SkillEvidence job={job} />
+
+      <details className="group rounded-xl border border-slate-800 px-4 py-3">
+        <summary className="cursor-pointer text-[13px] font-medium text-slate-300">Why this score</summary>
+        <MatchDetails match={job.match} />
+      </details>
+
+      <Posting description={job.description} />
+    </article>
+  );
+}
 
 export function JobsView({
   jobs,
@@ -74,480 +244,228 @@ export function JobsView({
   trackingJobIds: Set<number>;
   onTailor: (job: Job) => void;
 }) {
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [moreFilters, setMoreFilters] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const showSuggestions = suggestionsOpen && query.trim().length >= 2;
+  const selected = jobs.find((job) => job.id === selectedId) ?? jobs[0] ?? null;
+
+  // A filter takes effect as soon as it is chosen. A half-typed company or city waits until it names one.
+  const companyChosen = filterDraft.company === "" || companyOptions.some((option) => option.value === filterDraft.company);
+  const locationChosen = filterDraft.location === "" || filterDraft.location === "India" || locationOptions.some((option) => option.value === filterDraft.location);
+  const choice = companyChosen && locationChosen
+    ? [filterDraft.company, filterDraft.location, filterDraft.source, filterDraft.career_level, filterDraft.role_scope, filterDraft.new_only].join("|")
+    : null;
+  const lastChoice = useRef(choice);
+  useEffect(() => {
+    if (choice === null || choice === lastChoice.current) return;
+    lastChoice.current = choice;
+    form.current?.requestSubmit();
+  }, [choice]);
+
+  const extraFilters = [filterDraft.source !== "", filterDraft.career_level !== "early", filterDraft.role_scope !== "software_engineering", filterDraft.new_only].filter(Boolean).length;
+
+  const select = (job: Job) => {
+    setSelectedId(job.id);
+    setSheetOpen(true);
+  };
+
+  const onListKey = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const at = jobs.findIndex((job) => job.id === selected?.id);
+    const next = Math.min(jobs.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)));
+    setSelectedId(jobs[next].id);
+    list.current?.querySelectorAll("button")[next]?.focus();
+  };
+
+  const detail = selected && (
+    <JobDetail
+      job={selected}
+      tracked={isTracked(selected.id)}
+      tracking={trackingJobIds.has(selected.id)}
+      onTrack={onTrack}
+      onTailor={onTailor}
+      onReviewDecision={onReviewDecision}
+    />
+  );
 
   return (
-    <div className="space-y-6">
-      <SectionHeading
-        eyebrow="Discover"
-        title="Explore opportunities"
-        description="Default feed: software-engineering roles in India/India-eligible remote locations, early-career suitable. Pay is shown when a posting discloses it, but it never filters or ranks jobs."
-        right={
-          <div className="flex flex-wrap items-start gap-2">
-            <UpdateJobsButton onFinished={onRefresh} />
-            <button
-              className="secondary-button"
-              onClick={onRefresh}
-              disabled={loading}
-            >
-              <RefreshCw size={14} className={loading ? "loading-ring" : ""} />
-              Refresh
-            </button>
-          </div>
-        }
-      />
-
-      <AddJobByLink onAdded={onRefresh} />
-
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Job lists">
-        {([
-          ["main", "Matching jobs"],
-          ["remote", "Remote jobs"],
-          ["review", "Needs your review"],
-          ["dismissed", "Dismissed"],
-        ] as Array<[ReviewScope, string]>).map(([scope, label]) => (
-          <button
-            key={scope}
-            role="tab"
-            aria-selected={reviewScope === scope}
-            className={reviewScope === scope ? "primary-button !px-3 !py-2" : "secondary-button !px-3 !py-2"}
-            onClick={() => onReviewScope(scope)}
-          >
-            {label}
+    // On a wide screen this is a workspace the height of the window: the list and the job scroll on their own.
+    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-4rem)] lg:min-h-[600px]">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <h1 className="font-display text-[26px] font-bold leading-9 text-slate-100">Jobs</h1>
+        <Segmented<ReviewScope>
+          label="Job lists"
+          value={reviewScope}
+          onChange={onReviewScope}
+          options={[
+            { value: "main", label: "Matching" },
+            { value: "remote", label: "Remote" },
+            { value: "review", label: "To review" },
+            { value: "dismissed", label: "Dismissed" },
+          ]}
+        />
+        <div className="flex flex-wrap items-start gap-2 sm:ml-auto">
+          <AddJobByLink onAdded={onRefresh} />
+          <UpdateJobsButton onFinished={onRefresh} />
+          <button className="icon-button" onClick={onRefresh} disabled={loading} aria-label="Reload the list" title="Reload the list">
+            <RefreshCw size={14} className={loading ? "loading-ring" : ""} />
           </button>
-        ))}
-        {reviewScope === "main" && (
-          <p className="text-xs text-slate-400">
-            Jobs in India that fit your experience, best match first. Press Track on one you like, then Tailor resume.
-          </p>
-        )}
-        {reviewScope === "dismissed" && (
-          <p className="text-xs text-slate-400">Jobs you dismissed. Press Restore to bring one back.</p>
-        )}
-        {reviewScope === "remote" && (
-          <p className="text-xs text-slate-400">
-            Remote-only roles that are not limited to another country. Check each posting for the countries it can be worked from. The location filter does not apply here.
-          </p>
-        )}
-        {reviewScope === "review" && (
-          <p className="text-xs text-slate-400">
-            These roles fit your location and role rules, but something is unclear (often the years of experience). Accept the ones that look right.
-          </p>
-        )}
+        </div>
       </div>
+      <p className="-mt-1 text-[13px] text-slate-500">{SCOPE_HINT[reviewScope]}</p>
 
-      <form onSubmit={onApplyFilters} className="panel rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col gap-3 lg:flex-row">
-          <div className="relative z-30 min-w-0 flex-1">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
-            />
+      <form ref={form} onSubmit={onApplyFilters} className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <div className="relative z-30 min-w-[220px] flex-1">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
-              className="field !pl-10"
-              placeholder="Search job titles, skills or keywords..."
+              className="field !pl-9"
+              placeholder="Search title, skill or keyword, then press Enter"
               value={query}
               autoComplete="off"
               aria-label="Search jobs"
+              role="combobox"
               aria-autocomplete="list"
+              aria-controls="job-suggestions"
               aria-expanded={showSuggestions}
               onFocus={onQueryFocus}
               onBlur={onQueryBlur}
               onChange={(event) => setQuery(event.target.value)}
             />
-
-            <AnimatePresence>
-              {showSuggestions && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  className="absolute left-0 right-0 top-[calc(100%+7px)] max-h-72 overflow-y-auto rounded-xl border border-slate-700 bg-[#0d1423] p-2 shadow-2xl"
-                >
-                  <div className="flex items-center justify-between px-2 py-1.5">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-                      Suggested job titles
-                    </p>
-                    {suggestionsLoading && (
-                      <LoaderCircle size={12} className="loading-ring text-blue-300" />
-                    )}
-                  </div>
-
-                  {!suggestionsLoading && suggestions.length === 0 ? (
-                    <p className="px-2 py-3 text-xs leading-5 text-slate-400">
-                      No title suggestions. Press Search jobs to search the
-                      descriptions and keywords too.
-                    </p>
-                  ) : (
-                    suggestions.map((suggestion) => (
-                      <button
-                        type="button"
-                        key={suggestion.title}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => onSelectSuggestion(suggestion)}
-                        className="flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-white/[0.05]"
-                      >
-                        <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-400/[0.08] text-blue-300">
-                          <BriefcaseBusiness size={13} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-slate-100">
-                            {suggestion.title}
-                          </p>
-                          <p className="mt-1 truncate text-xs text-slate-500">
-                            {suggestion.companies.join(", ")}
-                          </p>
-                        </div>
-                        <span className="shrink-0 pt-1 text-xs text-slate-500">
-                          {suggestion.count} listing
-                          {suggestion.count === 1 ? "" : "s"}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {showSuggestions && (
+              <div id="job-suggestions" className="absolute left-0 right-0 top-[calc(100%+4px)] max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-surface p-1 shadow-2xl">
+                {suggestionsLoading && <p className="px-2.5 py-2 text-xs text-slate-500">Looking for titles…</p>}
+                {!suggestionsLoading && suggestions.length === 0 && <p className="px-2.5 py-2 text-xs text-slate-500">No matching titles. Press Enter to search descriptions too.</p>}
+                {suggestions.map((suggestion) => (
+                  <button
+                    type="button"
+                    key={suggestion.title}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => onSelectSuggestion(suggestion)}
+                    className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-white/[0.06]"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] text-slate-100">{suggestion.title}</span>
+                      <span className="block truncate text-xs text-slate-500">{suggestion.companies.join(", ")}</span>
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500">{suggestion.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
-          <button className="primary-button shrink-0" type="submit">
-            <Search size={14} />
-            Search jobs
+          <div className="w-full sm:w-52">
+            <SearchableFilter label="Company" value={filterDraft.company} placeholder="All companies" allOptionLabel="All companies" options={companyOptions} onChange={(value) => setFilterDraft({ ...filterDraft, company: value })} />
+          </div>
+          <div className="w-full sm:w-44">
+            <SearchableFilter label="Location" value={filterDraft.location} placeholder="All locations" allOptionLabel="All locations" options={locationOptions} onChange={(value) => setFilterDraft({ ...filterDraft, location: value })} />
+          </div>
+          <button type="button" className="secondary-button" aria-expanded={moreFilters} onClick={() => setMoreFilters((value) => !value)}>
+            <SlidersHorizontal size={13} /> Filters{extraFilters > 0 && <span className="tabular-nums text-slate-500">{extraFilters}</span>}
           </button>
         </div>
-
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SearchableFilter
-            label="Company"
-            value={filterDraft.company}
-            placeholder="All companies · search"
-            allOptionLabel="All companies"
-            options={companyOptions}
-            onChange={(value) =>
-              setFilterDraft({ ...filterDraft, company: value })
-            }
-          />
-
-          <SearchableFilter
-            label="Location"
-            value={filterDraft.location}
-            placeholder="All locations · search"
-            allOptionLabel="All locations"
-            options={locationOptions}
-            onChange={(value) =>
-              setFilterDraft({ ...filterDraft, location: value })
-            }
-          />
-
-          <select
-            className="field"
-            value={filterDraft.source}
-            aria-label="Job source"
-            onChange={(event) =>
-              setFilterDraft({
-                ...filterDraft,
-                source: event.target.value,
-              })
-            }
-          >
-            <option value="">All sources</option>
-            {sourceOptions.map((source) => (
-              <option key={source} value={source}>
-                {sourceLabel(source)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="field"
-            value={filterDraft.career_level}
-            aria-label="Experience level filter"
-            onChange={(event) =>
-              setFilterDraft({
-                ...filterDraft,
-                career_level: event.target.value as CareerLevelFilter,
-              })
-            }
-          >
-            <option value="early">Up to 2 years required</option>
-            <option value="all">All experience levels</option>
-          </select>
-
-          <select
-            className="field"
-            value={filterDraft.role_scope}
-            aria-label="Role family filter"
-            onChange={(event) =>
-              setFilterDraft({
-                ...filterDraft,
-                role_scope: event.target.value as RoleScopeFilter,
-              })
-            }
-          >
-            <option value="software_engineering">Software engineering roles</option>
-            <option value="all">All job functions</option>
-          </select>
-
-          <label className="flex items-center gap-2 rounded-xl border border-slate-700/60 px-3 py-2 text-xs text-slate-300">
-            <input
-              type="checkbox"
-              checked={filterDraft.new_only}
-              onChange={(event) => setFilterDraft({ ...filterDraft, new_only: event.target.checked })}
-            />
-            Only new (last 3 days)
-          </label>
-
-          <button className="secondary-button" type="submit">
-            <Filter size={14} />
-            Apply filters
-          </button>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-          <span>
-            {companyOptions.length} companies tracked, {companyOptions.filter((option) => !option.meta?.startsWith("0 ")).length} with jobs
-          </span>
-          <span>
-            {locationOptions.length} locations in collected listings
-          </span>
-          <span>Keyword search also searches job descriptions</span>
-        </div>
+        {moreFilters && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select className="field !w-auto" value={filterDraft.source} aria-label="Job source" onChange={(event) => setFilterDraft({ ...filterDraft, source: event.target.value })}>
+              <option value="">All sources</option>
+              {sourceOptions.map((source) => <option key={source} value={source}>{sourceLabel(source)}</option>)}
+            </select>
+            <select className="field !w-auto" value={filterDraft.career_level} aria-label="Experience level filter" onChange={(event) => setFilterDraft({ ...filterDraft, career_level: event.target.value as CareerLevelFilter })}>
+              <option value="early">Up to 2 years required</option>
+              <option value="all">All experience levels</option>
+            </select>
+            <select className="field !w-auto" value={filterDraft.role_scope} aria-label="Role family filter" onChange={(event) => setFilterDraft({ ...filterDraft, role_scope: event.target.value as RoleScopeFilter })}>
+              <option value="software_engineering">Software engineering roles</option>
+              <option value="all">All job functions</option>
+            </select>
+            <label className="flex items-center gap-2 px-1 text-[13px] text-slate-300">
+              <input type="checkbox" checked={filterDraft.new_only} onChange={(event) => setFilterDraft({ ...filterDraft, new_only: event.target.checked })} />
+              New in the last 3 days
+            </label>
+          </div>
+        )}
+        <button type="submit" className="sr-only" tabIndex={-1}>Search</button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[12px] text-slate-400">
-          <BriefcaseBusiness size={15} />
-          <span>
-            <span className="font-semibold text-slate-200">
-              {formatNumber(total)}
-            </span>{" "}
-            jobs found
-          </span>
-        </div>
-        <span className="text-xs text-slate-500">
-          Page {page + 1} · 10 jobs per page
-        </span>
-      </div>
+      {error && <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] p-3 text-[13px] text-rose-200">{error}</p>}
 
-      {error && (
-        <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-4 text-sm text-rose-200">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="panel flex min-h-56 items-center justify-center rounded-2xl">
-          <div className="flex items-center gap-3 text-sm text-slate-400">
-            <LoaderCircle className="loading-ring" size={18} />
-            Loading jobs from the API...
-          </div>
+      {loading && jobs.length === 0 ? (
+        <div className="panel flex min-h-72 items-center justify-center gap-3 rounded-2xl text-sm text-slate-400">
+          <LoaderCircle className="loading-ring" size={16} /> Loading jobs…
         </div>
       ) : jobs.length === 0 ? (
         <div className="panel rounded-2xl">
           <EmptyState
-            icon={Search}
-            title="No matching opportunities"
+            icon={BriefcaseBusiness}
+            title="No jobs here"
             message={
-              (filterDraft.company && companyNotes[filterDraft.company]
-                ? `${filterDraft.company}: ${companyNotes[filterDraft.company]}. `
-                : "") +
+              (filterDraft.company && companyNotes[filterDraft.company] ? `${filterDraft.company}: ${companyNotes[filterDraft.company]}. ` : "") +
               (reviewScope === "review"
-                ? "Nothing is waiting for your decision with these filters. The early-career rule applies here too, so jobs asking for more experience are hidden; choose All role levels to see every job held for review."
-                : filterDraft.career_level === "early"
-                  ? "No jobs matched all filters and the early-career rules. Choose All role levels to inspect other jobs."
-                  : "Try another keyword, company, location or source.")
+                ? "Nothing is waiting for your decision with these filters. The experience filter applies here too."
+                : reviewScope === "dismissed"
+                  ? "You have not dismissed any jobs."
+                  : filterDraft.career_level === "early"
+                    ? "Nothing matched these filters and the early-career rules. Try all experience levels."
+                    : "Try another keyword, company, location or source.")
             }
           />
           {reviewScope === "main" && /to review/.test(companyNotes[filterDraft.company] ?? "") && (
-            <div className="flex flex-col items-center gap-2 pb-7 text-center">
-              <p className="max-w-md text-xs leading-5 text-slate-400">
-                Those jobs fit your role and place, but the posting does not say how many years of experience it wants, so they wait for your decision.
-              </p>
-              <button className="primary-button" onClick={() => onReviewScope("review")}>
-                Show the jobs to review
-              </button>
+            <div className="pb-6 text-center">
+              <button className="primary-button" onClick={() => onReviewScope("review")}>Show the jobs to review</button>
             </div>
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {jobs.map((job, index) => (
-            <motion.article
-              key={job.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(index * 0.035, 0.2) }}
-              className="panel panel-hover rounded-2xl p-4 sm:p-5"
-            >
-              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                <div className="flex min-w-0 gap-3.5">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-700/60 bg-slate-800/60 text-slate-300">
-                    <Building2 size={18} />
-                  </div>
-
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold leading-5 text-slate-100">
-                      {job.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {job.company?.name || "Unknown company"}
-                    </p>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <MatchBadge match={job.match} />
-                      <CompensationBadge compensation={job.compensation} />
-                      {job.is_new && (
-                        <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-0.5 text-xs font-semibold text-emerald-200">
-                          New
-                        </span>
-                      )}
-                      {job.review?.status === "pending" && (
-                        <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-xs font-semibold text-amber-200">
-                          Needs your review
-                        </span>
-                      )}
-                    </div>
-
-                    {job.review && job.review.status !== "accepted" && job.review.reasons.length > 0 && (
-                      <ul className="mt-2 space-y-0.5 text-xs text-amber-200/90">
-                        {job.review.reasons.map((reason) => (
-                          <li key={reason}>• {reason}</li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs text-slate-500">
-                      {job.location && (
-                        <span
-                          className="inline-flex items-center gap-1"
-                          title={
-                            job.all_locations && job.all_locations !== job.location
-                              ? `All listed locations: ${job.all_locations}`
-                              : undefined
-                          }
-                        >
-                          <MapPin size={12} />
-                          {job.location}
-                        </span>
-                      )}
-                      {job.experience_level && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock3 size={12} />
-                          {job.experience_level}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-1">
-                        <Globe2 size={12} />
-                        {sourceLabel(job.source)}
+        <div className={cn("grid items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch", loading && "opacity-60")}>
+          <div className="panel overflow-hidden rounded-2xl lg:flex lg:min-h-0 lg:flex-col">
+            <ul ref={list} onKeyDown={onListKey} className="divide-y divide-slate-800 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+              {jobs.map((job) => {
+                const active = wide && job.id === selected?.id;
+                return (
+                  <li key={job.id}>
+                    <button type="button" onClick={() => select(job)} aria-current={active ? "true" : undefined} className={cn("relative flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors", active ? "bg-mint-soft" : "hover:bg-slate-900")}>
+                      {active && <span className="absolute inset-y-0 left-0 w-1 bg-ink" aria-hidden="true" />}
+                      <CompanyTile name={job.company?.name} size={36} />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-[13px] font-semibold leading-5 text-slate-100">{job.title}</span>
+                        <span className="block truncate text-xs text-slate-500">{[job.company?.name || "Unknown company", job.location].filter(Boolean).join(" · ")}</span>
+                        {(job.is_new || isTracked(job.id) || job.review?.status === "pending") && (
+                          <span className="mt-1 flex gap-1.5">
+                            {job.is_new && <span className="chip !border-ink !bg-mint !px-2 !py-0 text-ink">New</span>}
+                            {isTracked(job.id) && <span className="chip !border-slate-700 !px-2 !py-0 text-slate-400">Tracked</span>}
+                            {job.review?.status === "pending" && <span className="chip chip-miss !px-2 !py-0">To review</span>}
+                          </span>
+                        )}
                       </span>
-                    </div>
-
-                    <p className="mt-3 max-w-3xl text-xs leading-5 text-slate-400">
-                      {compactText(job.description).slice(0, 270)}
-                      {compactText(job.description).length > 270 ? "…" : ""}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-start gap-2 lg:justify-end">
-                  {job.review?.status === "pending" && (
-                    <>
-                      <button className="primary-button !px-3 !py-2" onClick={() => onReviewDecision(job.id, "accept")} title="Show this job with your normal jobs">
-                        Accept
-                      </button>
-                      <button className="secondary-button !px-3 !py-2" onClick={() => onReviewDecision(job.id, "dismiss")} title="Hide this job">
-                        Dismiss
-                      </button>
-                    </>
-                  )}
-                  {job.review?.status === "dismissed" && (
-                    <button className="secondary-button !px-3 !py-2" onClick={() => onReviewDecision(job.id, "reset")} title="Put this job back in your review list">
-                      Restore
+                      <ScoreRing match={job.match} size={40} />
                     </button>
-                  )}
-                  <VerifyOpenButton jobId={job.id} lastSeenAt={job.last_seen_at} />
-                  <a
-                    className="secondary-button !px-3 !py-2"
-                    href={job.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open job page
-                    <ExternalLink size={13} />
-                  </a>
-                  <button
-                    className="secondary-button !px-3 !py-2"
-                    onClick={() => onTrack(job)}
-                    disabled={isTracked(job.id) || trackingJobIds.has(job.id)}
-                    title={isTracked(job.id) ? "Already tracked" : "Add this job to your application pipeline"}
-                  >
-                    {trackingJobIds.has(job.id) ? (
-                      <LoaderCircle size={13} className="loading-ring" />
-                    ) : isTracked(job.id) ? (
-                      <CheckCircle2 size={13} />
-                    ) : (
-                      <Plus size={13} />
-                    )}
-                    {trackingJobIds.has(job.id)
-                      ? "Saving..."
-                      : isTracked(job.id)
-                        ? "Tracked"
-                        : "Track"}
-                  </button>
-                  <button
-                    className="primary-button !px-3 !py-2"
-                    onClick={() => onTailor(job)}
-                  >
-                    <Sparkles size={13} />
-                    Tailor resume
-                  </button>
-                </div>
-              </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-800 px-3 py-1.5">
+              <span className="text-xs tabular-nums text-slate-500">
+                {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + jobs.length} of {formatNumber(total)}
+              </span>
+              <span className="flex gap-1">
+                <button className="icon-button" onClick={onPrevious} disabled={page === 0 || loading} aria-label="Previous page"><ChevronLeft size={15} /></button>
+                <button className="icon-button" onClick={onNext} disabled={!hasMore || loading} aria-label="Next page"><ChevronRight size={15} /></button>
+              </span>
+            </div>
+          </div>
 
-              <ApplyCheckPanel jobId={job.id} />
-
-              {isTracked(job.id) && (
-                <p className="mt-3 text-xs leading-5 text-emerald-200/80">
-                  Tracked. Next: press Tailor resume, then apply on the company's page. Gmail marks it Applied when the confirmation email arrives.
-                </p>
-              )}
-
-              <details className="group mt-4 rounded-xl border border-slate-700/45 bg-slate-950/20 px-3.5 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-slate-300">
-                  <span className="inline-flex items-center gap-2">
-                    <Target size={13} className="text-blue-300" />
-                    Why this match score?
-                  </span>
-                  <ChevronDown
-                    size={13}
-                    className="text-slate-500 transition group-open:rotate-180"
-                  />
-                </summary>
-                <MatchDetails match={job.match} />
-              </details>
-            </motion.article>
-          ))}
+          {wide ? (
+            <div className="panel min-h-0 overflow-y-auto rounded-2xl p-5">{detail}</div>
+          ) : (
+            <Drawer open={sheetOpen && selected !== null} onClose={() => setSheetOpen(false)} title="Job details">{detail}</Drawer>
+          )}
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-3 border-t border-slate-700/40 pt-4">
-        <button
-          className="secondary-button"
-          onClick={onPrevious}
-          disabled={page === 0 || loading}
-        >
-          <ChevronLeft size={15} />
-          Previous
-        </button>
-        <button
-          className="secondary-button"
-          onClick={onNext}
-          disabled={!hasMore || loading}
-        >
-          Next
-          <ChevronRight size={15} />
-        </button>
-      </div>
     </div>
   );
 }

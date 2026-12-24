@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, ExternalLink, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { API_BASE } from "../config";
-import { EmptyState, MetricCard, SectionHeading } from "../components";
+import { EmptyState, SectionHeading } from "../components";
+import { CompanyTile } from "../components/ui/company-tile";
 import { errorText } from "../lib";
+import { formatDayTime, sentence } from "../lib/format";
 import { type SourceHealthItem, type SourceHealthResponse } from "../types";
 
 const STATE_LABELS: Record<string, string> = {
   active: "Active",
   verified: "Verified",
   configured: "Configured",
-  awaiting_validation: "Awaiting validation",
-  discovered: "Discovered",
+  awaiting_validation: "Not tested yet",
+  discovered: "Add by link",
   temporarily_unavailable: "Temporarily unavailable",
   failed: "Failed",
   deprecated: "Deprecated",
@@ -27,11 +29,24 @@ const STATE_TONES: Record<string, string> = {
   deprecated: "border-slate-600/30 bg-slate-600/[0.1] text-slate-400",
 };
 
-function formatWhen(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
-}
+// The server's short codes, in words. Anything new falls back to the code with its underscores removed.
+const DETAILS: Record<string, string> = {
+  pending_ats_discovery: "No job feed found yet",
+  official_career_page_only: "Has a careers page, no job feed",
+  configured_needs_live_validation: "Set up, waiting for a test run",
+};
+
+const SYSTEMS: Record<string, string> = {
+  amazon_jobs: "Amazon Jobs",
+  ashby: "Ashby",
+  atlassian_careers: "Atlassian",
+  google_careers: "Google Careers",
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  oracle_hcm: "Oracle",
+  smartrecruiters: "SmartRecruiters",
+  workday: "Workday",
+};
 
 function count(value: number | null): string {
   return value === null || value === undefined ? "—" : String(value);
@@ -109,17 +124,16 @@ export function CoverageView() {
   const summary = data?.summary;
 
   return (
-    <div>
+    <div className="space-y-4">
       <SectionHeading
-        eyebrow="Coverage"
-        title="Company coverage"
-        description="Every company in the source registry, with what is actually known about its job feed. States come from the registry; fetch history comes from recorded syncs."
+        title="Job sources"
+        description="Every company JobPilot knows about, whether its job list can be read, and when it was last read."
         right={
           <button
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-800/50 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700/50 disabled:opacity-60"
+            className="secondary-button"
           >
             {loading ? <LoaderCircle className="loading-ring h-3.5 w-3.5" /> : <RefreshCw size={14} />}
             Refresh
@@ -128,24 +142,25 @@ export function CoverageView() {
       />
 
       {error && (
-        <div role="alert" className="mb-5 rounded-2xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
+        <div role="alert" className="rounded-2xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-sm text-rose-200">
           {error} Start the backend and press Refresh.
         </div>
       )}
 
       {summary && (
-        <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard label="Companies" value={summary.total} caption="In the registry" icon={Building2} iconStyle="text-blue-300" />
-          <MetricCard label="Active" value={summary.by_state.active ?? 0} caption="Verified; may enter automatic sync" icon={Building2} iconStyle="text-emerald-300" />
-          <MetricCard
-            label="Awaiting validation"
-            value={summary.by_state.awaiting_validation ?? 0}
-            caption="Mapped, not yet trusted"
-            icon={Building2}
-            iconStyle="text-amber-200"
-          />
-          <MetricCard label="Never fetched" value={summary.never_fetched} caption="No recorded sync yet" icon={Building2} iconStyle="text-slate-300" />
-        </div>
+        <dl className="panel grid grid-cols-2 divide-slate-800 rounded-2xl sm:grid-cols-4 sm:divide-x">
+          {[
+            { label: "Companies", value: summary.total },
+            { label: "Read automatically", value: summary.by_state.active ?? 0 },
+            { label: "Not tested yet", value: summary.by_state.awaiting_validation ?? 0 },
+            { label: "Never read", value: summary.never_fetched },
+          ].map((figure) => (
+            <div key={figure.label} className="flex items-baseline gap-2 px-5 py-3">
+              <dd className="font-display text-2xl font-bold tabular-nums text-slate-100">{figure.value}</dd>
+              <dt className="text-[13px] text-slate-500">{figure.label}</dt>
+            </div>
+          ))}
+        </dl>
       )}
 
       <div className="panel rounded-2xl p-4">
@@ -156,16 +171,16 @@ export function CoverageView() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search company or connector"
+              placeholder="Company or job system"
               aria-label="Search companies"
-              className="field pl-9"
+              className="field !pl-9"
             />
           </div>
           <select
             value={stateFilter}
             onChange={(event) => setStateFilter(event.target.value)}
             aria-label="Filter by state"
-            className="field w-auto"
+            className="field !w-auto"
           >
             <option value="all">All states</option>
             {Object.entries(STATE_LABELS).map(([value, label]) => (
@@ -195,57 +210,51 @@ export function CoverageView() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-700/60 text-xs uppercase tracking-[0.14em] text-slate-500">
+                <tr className="border-b border-slate-700/60 text-xs font-medium text-slate-500">
                   <th className="py-2 pr-3 font-semibold">Company</th>
-                  <th className="py-2 pr-3 font-semibold">Connector</th>
+                  <th className="py-2 pr-3 font-semibold">Job system</th>
                   <th className="py-2 pr-3 font-semibold">State</th>
-                  <th className="py-2 pr-3 font-semibold">Last success</th>
-                  <th className="py-2 pr-3 text-right font-semibold">Raw / unique</th>
-                  <th className="py-2 pr-3 text-right font-semibold">Eligible / review</th>
-                  <th className="py-2 pr-3 text-right font-semibold">Descriptions</th>
-                  <th className="py-2 pr-3 text-right font-semibold">Detail fetch</th>
+                  <th className="py-2 pr-3 font-semibold">Last read</th>
+                  <th className="py-2 pr-3 text-right font-semibold">Jobs that fit</th>
+                  <th className="py-2 pr-3 text-right font-semibold">To review</th>
                   <th className="py-2 font-semibold">Last problem</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className="border-b border-slate-800/70 align-top text-slate-300">
-                    <td className="py-3 pr-3">
-                      <div className="font-medium text-slate-100">{item.name}</div>
-                      {item.careers_url && (
-                        <a
-                          href={item.careers_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-0.5 inline-flex items-center gap-1 text-xs text-blue-300 hover:underline"
-                        >
-                          Careers <ExternalLink size={10} />
-                        </a>
-                      )}
+                  <tr key={item.id} className="border-b border-slate-800/70 align-middle text-slate-300">
+                    <td className="py-2 pr-3">
+                      <div className="flex items-center gap-2.5 font-semibold text-slate-100">
+                        <CompanyTile name={item.name} size={28} />
+                        {item.careers_url ? (
+                          <a href={item.careers_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline" title="Open the careers page">
+                            {item.name} <ExternalLink size={11} className="text-slate-500" aria-hidden="true" />
+                          </a>
+                        ) : item.name}
+                      </div>
                     </td>
-                    <td className="py-3 pr-3">{item.provider ?? "none"}</td>
-                    <td className="py-3 pr-3">
+                    <td className="py-2 pr-3">{item.provider && item.provider !== "None" ? SYSTEMS[item.provider] ?? sentence(item.provider) : "—"}</td>
+                    <td className="py-2 pr-3">
                       <StateBadge state={item.state} />
                       {item.state_detail && (
-                        <div className="mt-1 max-w-52 text-xs leading-4 text-slate-500">{item.state_detail}</div>
+                        <div className="mt-0.5 max-w-52 text-xs leading-4 text-slate-500">{DETAILS[item.state_detail] ?? sentence(item.state_detail)}</div>
                       )}
                     </td>
-                    <td className="py-3 pr-3">{item.never_fetched ? "No fetch yet" : formatWhen(item.last_success_at)}</td>
-                    <td className="py-3 pr-3 text-right tabular-nums">
-                      {count(item.raw_jobs)} / {count(item.unique_jobs)}
+                    <td className="py-2 pr-3 whitespace-nowrap">{item.never_fetched ? "Not yet" : formatDayTime(item.last_success_at)}</td>
+                    <td
+                      className="py-2 pr-3 text-right font-display text-base font-bold tabular-nums text-slate-100"
+                      title={`${count(item.raw_jobs)} read, ${count(item.unique_jobs)} unique, ${count(item.jobs_with_description)} with a description; detail fetch ${enrichmentLabel(item)}`}
+                    >
+                      {count(item.eligible_jobs)}
                     </td>
-                    <td className="py-3 pr-3 text-right tabular-nums">
-                      {count(item.eligible_jobs)} / {count(item.review_jobs)}
-                    </td>
-                    <td className="py-3 pr-3 text-right tabular-nums">{count(item.jobs_with_description)}</td>
-                    <td className="py-3 pr-3 text-right tabular-nums">{enrichmentLabel(item)}</td>
-                    <td className="py-3 text-xs text-rose-300/90">
+                    <td className="py-2 pr-3 text-right tabular-nums">{count(item.review_jobs)}</td>
+                    <td className="py-2 text-xs text-rose-300/90">
                       {item.last_error ? (
                         <>
                           <div className="max-w-64 break-words">{item.last_error}</div>
-                          <div className="mt-0.5 text-slate-500">{formatWhen(item.last_failure_at)}</div>
+                          <div className="mt-0.5 text-slate-500">{formatDayTime(item.last_failure_at)}</div>
                         </>
                       ) : (
                         <span className="text-slate-600">—</span>
