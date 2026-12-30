@@ -81,11 +81,11 @@ class SmartRecruitersCollector(JobCollector):
                     continue
                 seen.add(job["external_id"])
                 results.append(job)
-            if len(content) < self.page_size:
-                break
             total = payload.get("totalFound")
             offset += self.page_size
-            if isinstance(total, int) and offset >= total:
+            # A short page is only the end when the feed gave no total (see oracle_hcm.py).
+            last = offset >= total if isinstance(total, int) else len(content) < self.page_size
+            if not content or last:
                 break
         if self.fetch_details:
             self._enrich_descriptions(results)

@@ -65,6 +65,13 @@
           "max_pages_per_query": 5,
           "fetch_details": true
         }
+      },
+      "pay": {
+        "low_lpa": 35,
+        "high_lpa": 45,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/google/salaries/software-engineer/levels/l3/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -79,6 +86,13 @@
         "verified": false,
         "notes": "Official careers search API found on 2026-11-15: https://apply.careers.microsoft.com/api/pcsx/search (HTTP 200, JSON with a positions list). No connector exists for it yet (a position-detail request would be needed for descriptions), so this stays unmapped. | 19 Nov 2026 re-check: the older gcsservices.careers.microsoft.com search host no longer resolves, and the current apply.careers.microsoft.com search answered 429 (rate limited, same Eightfold system Qualcomm blocks). No stable public job list that JobPilot may read; use 'Add a job by link' for Microsoft jobs.",
         "discovered_url": "https://apply.careers.microsoft.com/api/pcsx/search"
+      },
+      "pay": {
+        "low_lpa": 28,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/post/7349697/microsoft-sde1-l60-noida-india-by-anonym-ss4j/",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -101,6 +115,13 @@
         },
         "notes": "Official amazon.jobs public search JSON. Live dry run on 2026-11-14 after fixing the country filter (country[] is ignored by the server; normalized_country_code[] works): 364 India software-development jobs = the server's reported total, all with descriptions; 65 role-eligible, pending human review of each.",
         "validated_at": "2026-11-14"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://leetcode.com/discuss/post/8029202/amazon-sde-1-bangalore-by-anonymous_user-mf9q/",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -114,6 +135,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 45,
+        "high_lpa": 55,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/en-gb/companies/meta/salaries/software-engineer/levels/e3/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -132,6 +160,13 @@
         },
         "discovered_url": "https://www.atlassian.com/endpoint/careers/listings",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 38,
+        "high_lpa": 45,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/atlassian/salaries/software-engineer?country=14",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -155,6 +190,13 @@
           "max_detail_fetch": 100
         },
         "notes": "Live dry run 2026-11-14 (after fixing the ignored country parameter): 32 India jobs, 32/32 descriptions fetched via the detail endpoint, 0 role-eligible today. NOT promoted: Uber's own careers site blocked an automated cross-check (HTTP 406), so ownership of this Oracle site is unconfirmed. Open Uber's careers page, follow an Apply link and confirm it lands on iaziqy.fa.ocs.oraclecloud.com / UberCareers before setting verified=true."
+      },
+      "pay": {
+        "low_lpa": 28,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/uber/salaries/software-engineer/levels/software-engineer-i/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -168,6 +210,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 28,
+        "high_lpa": 45,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/apple/salaries/software-engineer/title/full-stack-software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -189,6 +238,13 @@
         "discovered_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/Software-Engineer---Adobe-Experience-Platform_R160198-1/apply",
         "notes": "Ownership: identifier found on careers.adobe.com (adobe.wd5.myworkdayjobs.com/external_experienced). Live read-only dry run on 2026-11-15, after the Workday pagination fix: 246 jobs = the 246 the server reports, 246/246 detail pages fetched, 34 India locations, 0 eligible candidates now. (The 14 Nov failure was a temporary Workday wd5 outage.)",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/post/8302022/adobe-mts-2-offer-noida-by-anonymous_use-2ry2/",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -218,6 +274,13 @@
         "discovered_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site",
         "notes": "Ownership: the Apply button on a salesforce.com careers job page opens this Workday site (seen in a browser). India filter keeps the global board small. Dry run: 108 India jobs, all with descriptions.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 17,
+        "high_lpa": 27,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/en-gb/companies/salesforce/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -231,6 +294,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "A Lever site 'linkedin' answers with only 23 postings (3 India engineering) on 2026-11-15; it is too small and its ownership is unconfirmed, so it is NOT used as LinkedIn's job source."
+      },
+      "pay": {
+        "low_lpa": 40,
+        "high_lpa": 60,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/de-de/companies/linkedin/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -257,6 +327,13 @@
             ]
           }
         }
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 27,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/en-gb/companies/nvidia/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -270,6 +347,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 21,
+        "high_lpa": 27,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/1244419/intuit-swe-1-bangalore",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -290,6 +374,13 @@
         "discovered_url": "https://jobs.smartrecruiters.com/ServiceNow",
         "notes": "Ownership: job pages on careers.servicenow.com link to jobs.smartrecruiters.com/ServiceNow. Dry run: 75 India jobs, all with descriptions.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 29,
+        "high_lpa": 37,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/servicenow/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -308,6 +399,13 @@
         },
         "discovered_url": "https://job-boards.greenhouse.io/databricks",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 60,
+        "high_lpa": 80,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/es/companies/databricks/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -326,6 +424,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/rubrik",
         "notes": "Ownership: every job URL is on www.rubrik.com. Live read-only dry run on 2026-11-15: 182 jobs, 182/182 descriptions, 34 India locations, 3 eligible candidates (need review).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 52,
+        "high_lpa": 68,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/rubrik/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -339,6 +444,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 45,
+        "high_lpa": 50,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/confluent/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -352,6 +464,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 24,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/flipkart/salaries/software-engineer/levels/sde-1/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -365,6 +484,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 32,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/phonepe/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -383,6 +509,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited",
         "notes": "Board token appears on the official razorpay.com/jobs page (job-boards.greenhouse.io/razorpaysoftwareprivatelimited). Live read-only dry run on 2026-11-14: HTTP 200, 26 jobs, 26/26 with descriptions, 22 India locations; 0 role-eligible today (15 non-software, 8 senior, 3 outside families).",
         "validated_at": "2026-11-14"
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 29,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/razorpay/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -399,6 +532,13 @@
           "site": "cred",
           "region": "global"
         }
+      },
+      "pay": {
+        "low_lpa": 29,
+        "high_lpa": 38,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/cred/salaries/software-engineer/title/backend-software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -415,6 +555,13 @@
           "site": "meesho",
           "region": "global"
         }
+      },
+      "pay": {
+        "low_lpa": 21,
+        "high_lpa": 29,
+        "confidence": "fair",
+        "source": "https://www.weekday.works/salary/what-salary-does-meesho-pay/sde-1",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -435,6 +582,13 @@
         },
         "discovered_url": "https://jobs.smartrecruiters.com/swiggy",
         "validated_at": "2026-11-19"
+      },
+      "pay": {
+        "low_lpa": 23,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/swiggy/salaries/software-engineer/title/backend-software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -448,6 +602,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "A Lever site 'eternal' answers with 4 postings (no engineering) on 2026-11-15; too small to be the main source. Not mapped."
+      },
+      "pay": {
+        "low_lpa": 28,
+        "high_lpa": 31,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/zomato/salaries/software-engineer/title/full-stack-software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -461,6 +622,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 34,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/zepto/salaries/software-engineer/title/backend-software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -479,6 +647,13 @@
         "discovered_url": "https://job-boards.eu.greenhouse.io/groww",
         "notes": "Greenhouse board 'groww' returns name 'Groww' and is referenced on the official groww.in/careers page. Live read-only dry run on 2026-11-14: HTTP 200, 9 jobs, 9/9 with descriptions, all India; 0 role-eligible today.",
         "validated_at": "2026-11-14"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 22,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/groww/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -492,6 +667,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 30,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/dream11/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -505,6 +687,13 @@
         "status": "pending_ats_discovery",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 27,
+        "high_lpa": 31,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/postman/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -525,6 +714,13 @@
         "discovered_url": "https://careers.smartrecruiters.com/Freshworks/cxg",
         "notes": "Ownership: identifier found on freshworks.com/company/careers (smartrecruiters.com/Freshworks). Live read-only dry run on 2026-11-15 with posting-detail fetching: 32 postings, all India, 32/32 descriptions fetched, 0 eligible candidates now (the policy excluded all of them).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 10,
+        "high_lpa": 13,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/freshworks/salaries/software-engineer/locations/chennai-metropolitan-area",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -538,6 +734,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "Direct probe of the public Greenhouse, Lever, Ashby and SmartRecruiters board APIs on 2026-11-15 found no board for this company; its careers page is script-rendered so no static ATS link was found either. Needs a manual look at the Apply link or a purpose-built connector."
+      },
+      "pay": {
+        "low_lpa": 7,
+        "high_lpa": 15,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/zoho/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -559,6 +762,13 @@
         "discovered_url": "https://browserstack.wd3.myworkdayjobs.com/External",
         "notes": "Workday tenant/site appear on the official browserstack.com/careers page (browserstack.wd3.myworkdayjobs.com/External). Live read-only dry run on 2026-11-14: HTTP 200, 34 jobs, 34/34 detail pages fetched, 30 India + 2 remote-India; 0 role-eligible today.",
         "validated_at": "2026-11-14"
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 25,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/browserstack/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -577,6 +787,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/okta",
         "notes": "Ownership: every job URL is on www.okta.com. Live read-only dry run on 2026-11-15: 362 jobs, 362/362 descriptions, 99 India locations, 0 eligible candidates now (the policy excluded all of them).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 24,
+        "high_lpa": 28,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/okta/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -595,6 +812,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/zscaler",
         "notes": "Dry run 2026-11-15 clean (373 jobs, 373/373 descriptions, 84 India locations, 1 candidate). NOT promoted: the only ownership evidence is the board name; job URLs are on job-boards.greenhouse.io. Confirm that an Apply link on zscaler.com/careers lands on job-boards.greenhouse.io/zscaler, then set verified=true. | Live read-only dry run on 2026-11-19: 379 jobs read; the jobs show Zscaler's own roles on job-boards.greenhouse.io/zscaler. Promoted to active on that evidence; the board slug equals the company name. Confirm ownership if you want a stronger check.",
         "validated_at": "2026-11-19"
+      },
+      "pay": {
+        "low_lpa": 15,
+        "high_lpa": 19,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/zscaler/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -613,6 +837,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/mongodb",
         "notes": "Ownership: every job URL is on www.mongodb.com. Live read-only dry run on 2026-11-15: 390 jobs, 390/390 descriptions, 73 India locations, 2 eligible candidates (need review).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 35,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/mongodb-salaries/gurgaon-location",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -649,6 +880,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/toast",
         "notes": "Ownership: every job URL is on careers.toasttab.com. Live read-only dry run on 2026-11-15: 355 jobs, 355/355 descriptions, 24 India locations, 1 eligible candidate (needs review).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 24,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/toast-inc/salaries/software-engineer/levels/se1/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -667,6 +905,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/stripe",
         "notes": "Ownership: every job URL is on stripe.com. Live read-only dry run on 2026-11-15: 785 jobs, 785/785 descriptions, 45 India locations, 4 eligible candidates (need review).",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 45,
+        "high_lpa": 56,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/stripe/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -685,6 +930,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/druva",
         "notes": "Ownership: the official careers page references boards-api.greenhouse.io/v1/boards/druva and every job URL is on www.druva.com. Live read-only dry run on 2026-11-15: 27 jobs, 27/27 descriptions, 10 India locations, 0 eligible candidates now.",
         "validated_at": "2026-11-15"
+      },
+      "pay": {
+        "low_lpa": 17,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/druva/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -703,6 +955,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/twilio",
         "notes": "Dry run 2026-11-15 clean (114 jobs, 114/114 descriptions, 49 India locations, 2 candidates). NOT promoted: ownership evidence is only the board name. Confirm via the Apply link on twilio.com careers, then set verified=true. | Live read-only dry run on 2026-11-19: 108 jobs read; the jobs show Twilio's own roles on job-boards.greenhouse.io/twilio. Promoted to active on that evidence; the board slug equals the company name. Confirm ownership if you want a stronger check.",
         "validated_at": "2026-11-19"
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 32,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/2046395/twilio-l2-bangalore",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -721,6 +980,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/inmobi",
         "notes": "Dry run 2026-11-15 clean (74 jobs, 74/74 descriptions, 47 India locations, 3 candidates). NOT promoted: ownership evidence is only the board name. Confirm via the Apply link on inmobi.com careers, then set verified=true. | Live read-only dry run on 2026-11-19: 75 jobs read; the jobs show InMobi's own roles and Bangalore offices on job-boards.greenhouse.io/inmobi. Promoted to active on that evidence; the board slug equals the company name. Confirm ownership if you want a stronger check.",
         "validated_at": "2026-11-19"
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 28,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/inmobi/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -753,6 +1019,13 @@
         "verified": false,
         "discovered_url": "https://qualcomm.wd12.myworkdayjobs.com/External/job/Bangalore-IND/Associate-Engineer_3098178",
         "notes": "Checked live on 18 Nov 2026: Qualcomm's Workday board answers the public job-list request with 0 jobs, and careers.qualcomm.com (Eightfold) refuses API access (403 Not authorized), so there is no public list JobPilot may read. Single job pages ARE readable: use 'Add a job by link' on the Discover screen for a Qualcomm job (for example a referral)."
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/qualcomm/salaries/software-engineer/locations/greater-hyderabad-area",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -771,6 +1044,13 @@
         "discovered_url": "https://job-boards.greenhouse.io/airbnb",
         "notes": "Ownership: job links are on careers.airbnb.com. Dry run: 200 jobs, all with descriptions, 12 in India.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 35,
+        "high_lpa": 45,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/airbnb/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -817,6 +1097,13 @@
         "discovered_url": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers",
         "notes": "Ownership: a job page on careers.cisco.com applies through this Workday site (seen in a browser). India offices are picked from the site's location filter on each run. Dry run: 323 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 17,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/cisco/salaries/software-engineer/title/full-stack-software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -835,13 +1122,20 @@
           "language": "en",
           "country_code": "IN",
           "page_size": 100,
-          "max_pages": 30,
+          "max_pages": 40,
           "fetch_details": true,
           "max_detail_fetch": 600
         },
         "discovered_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_45001",
         "notes": "Ownership: careers.oracle.com is built on this host and site number. Dry run: 180 India jobs, all with descriptions.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 15,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/oracle/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -871,6 +1165,13 @@
         "discovered_url": "https://visa.wd5.myworkdayjobs.com/Visa",
         "notes": "Ownership: corporate.visa.com/en/jobs redirects to this Workday site. India filter. Dry run: 96 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 25,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/visa/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -899,6 +1200,13 @@
         "discovered_url": "https://mastercard.wd1.myworkdayjobs.com/CorporateCareers",
         "notes": "Ownership: apply links on careers.mastercard.com go to this Workday site. India offices are picked on each run. Dry run: 127 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 17,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/mastercard/salaries/software-engineer/locations/pune-metropolitan-region",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -928,6 +1236,13 @@
         "discovered_url": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal",
         "notes": "Ownership: linked from the tech.walmart.com careers page. India filter. Dry run: 193 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 23,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/walmart-global-tech/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -956,6 +1271,13 @@
         "discovered_url": "https://expedia.wd108.myworkdayjobs.com/search",
         "notes": "Ownership: linked from careers.expediagroup.com. India offices are picked on each run. Dry run: 11 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 16,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/expedia/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -985,6 +1307,13 @@
         "discovered_url": "https://redhat.wd5.myworkdayjobs.com/jobs",
         "notes": "Ownership: linked from redhat.com/en/jobs. India filter. Dry run: 6 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 13,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/red-hat/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1005,6 +1334,13 @@
         "discovered_url": "https://jobs.smartrecruiters.com/AristaNetworks",
         "notes": "Ownership: arista.com/en/careers shows its openings with SmartRecruiters' widget for company code AristaNetworks. Dry run: 25 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 24,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/arista-networks/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1034,6 +1370,13 @@
         "discovered_url": "https://sec.wd3.myworkdayjobs.com/Samsung_Careers",
         "notes": "Ownership: linked from research.samsung.com/careers. India filter. Dry run: 30 India jobs.",
         "validated_at": "2026-11-29"
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 18,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/samsung/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1047,6 +1390,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and the public Greenhouse, Lever, Ashby and SmartRecruiters APIs showed no board. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 35,
+        "high_lpa": 42,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/cohesity/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1060,6 +1410,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and no public board was found. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 25,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/mathworks/salaries/software-engineer/locations/greater-hyderabad-area",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1073,6 +1430,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the careers page refuses automated requests (HTTP 403) and no public board was found. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 15,
+        "high_lpa": 18,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/akamai/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1100,6 +1464,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 57 jobs read limited to India by the site's own filter, 8 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/paypal/salaries/software-engineer/locations/chennai-metropolitan-area",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1113,6 +1484,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the official page uses Eightfold, for which JobPilot has no connector. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 16,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/american-express-salaries/engineer-1",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1139,6 +1517,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: no job source JobPilot can read was found on jobs.sap.com. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 16,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/sap/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1152,6 +1537,13 @@
         "status": "official_career_page_only",
         "verified": false,
         "notes": "2026-11-29: the careers page showed no job-system link and no public board was found. Use 'Add a job by link'."
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 27,
+        "confidence": "fair",
+        "source": "https://www.weekday.works/salary/what-salary-does-juspay-pay/software-development-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1179,6 +1571,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 80 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 17,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/intel/salaries/software-engineer/levels/grade-3/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1206,6 +1605,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 276 jobs read limited to India by the site's own filter, 13 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 14,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/hpe/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1234,6 +1640,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 88 jobs read limited to India by the site's own filter, 3 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 35,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/ebay/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1262,6 +1675,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 80 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 5,
+        "high_lpa": 12,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/hp-india-salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1290,6 +1710,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 179 jobs read limited to India by the site's own filter, 2 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 15,
+        "confidence": "fair",
+        "source": "https://www.ambitionbox.com/salaries/applied-materials-salaries/software-developer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1318,6 +1745,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 34 jobs read limited to India by the site's own filter, 3 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 8,
+        "high_lpa": 12,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/motorola-solutions-salaries",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1345,6 +1779,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 338 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 8,
+        "high_lpa": 15,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/micron-technology/salaries/software-engineer/locations/greater-hyderabad-area",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1401,6 +1842,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 211 jobs read limited to India by the site's own filter, 1 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 17,
+        "confidence": "fair",
+        "source": "https://ambitionbox.com/salaries/cadence-design-systems-salaries/sde1",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1457,6 +1905,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 43 jobs read limited to India by the site's own filter, 2 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 16,
+        "confidence": "low",
+        "source": "https://6figr.com/in/salary/f5--software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1513,6 +1968,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 16 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 30,
+        "high_lpa": 34,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/sprinklr/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1541,6 +2003,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 9 jobs read limited to India by the site's own filter, 1 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 20,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/genesys-salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1569,6 +2038,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 12 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 14,
+        "confidence": "low",
+        "source": "https://www.ambitionbox.com/salaries/zendesk-salaries/software-engineer-level-1",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1596,6 +2072,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 75 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 17,
+        "high_lpa": 38,
+        "confidence": "low",
+        "source": "https://in.indeed.com/cmp/Broadcom/salaries/Software-Engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1624,6 +2107,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 34 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://www.weekday.works/salary/what-salary-does-crowdstrike-pay",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1652,6 +2142,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 24 jobs read limited to India by the site's own filter, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 17,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/sabre/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1679,6 +2176,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the Workday tenant carries the company's name. Read-only dry run on 2026-12-23: 154 jobs read limited to India by the site's own filter, 8 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 10,
+        "high_lpa": 20,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/qualys/salaries/software-engineer/locations/pune-metropolitan-region",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1696,6 +2200,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 75 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 20,
+        "confidence": "low",
+        "source": "https://thejobcompany.co.in/frontend/job_details?job_id=5666",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1713,6 +2224,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 462 jobs read, 1 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 35,
+        "high_lpa": 59,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/7013990/",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1730,6 +2248,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 174 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 24,
+        "high_lpa": 32,
+        "confidence": "fair",
+        "source": "https://www.weekday.works/salary/what-salary-does-fivetran-pay",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1747,6 +2272,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 114 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 26,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/one-trust-salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1764,6 +2296,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 133 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/netskope/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1781,6 +2320,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: the board carries the company's name. Read-only dry run on 2026-12-23: 219 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 40,
+        "high_lpa": 45,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/coinbase/salaries/software-engineer/locations/greater-bengaluru",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1815,6 +2361,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: postings name the company and its web address. Read-only dry run on 2026-12-23: 45 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 32,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/tekion/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1832,6 +2385,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: postings name the company and its web address. Read-only dry run on 2026-12-23: 47 jobs read, 1 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://www.grapevine.in/round1/job-interview/e87b2eb9-8bcf-4122-8122-2afaa2500801",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1850,6 +2410,13 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: postings name the company. Read-only dry run on 2026-12-23: 186 jobs read, 0 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 15,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/paytm/salaries/software-engineer",
+        "checked": "2026-12-29"
       }
     },
     {
@@ -1868,6 +2435,753 @@
         },
         "validated_at": "2026-12-23",
         "notes": "Ownership: postings name the company. Read-only dry run on 2026-12-23: 38 jobs read, 2 to review, no failures."
+      },
+      "pay": {
+        "low_lpa": 22,
+        "high_lpa": 28,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/1448892/hevo-data-sde-1-bangalore",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "tower-research",
+      "name": "Tower Research Capital",
+      "priority": 1,
+      "website": "https://www.tower-research.com",
+      "careers_url": "https://job-boards.greenhouse.io/towerresearchcapital",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "towerresearchcapital"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: 30-40 LPA and up. Read-only dry run on 2026-12-29: 15 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 30,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/220944/tower-research-sde-1-new-grad",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "glean",
+      "name": "Glean",
+      "priority": 1,
+      "website": "https://www.glean.com",
+      "careers_url": "https://job-boards.greenhouse.io/gleanwork",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "gleanwork"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: well above 25 LPA. Read-only dry run on 2026-12-29: 12 India jobs.",
+        "validated_at": "2026-12-29"
+      }
+    },
+    {
+      "id": "arcesium",
+      "name": "Arcesium",
+      "priority": 1,
+      "website": "https://www.arcesium.com",
+      "careers_url": "https://job-boards.greenhouse.io/arcesiumllc",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "arcesiumllc"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 20-26 LPA. Read-only dry run on 2026-12-29: 20 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 26,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/arcesium/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "couchbase",
+      "name": "Couchbase",
+      "priority": 2,
+      "website": "https://www.couchbase.com",
+      "careers_url": "https://job-boards.greenhouse.io/couchbaseinc",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "couchbaseinc"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 22 LPA at SE1. Read-only dry run on 2026-12-29: 12 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 20,
+        "high_lpa": 24,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/couchbase/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "sumologic",
+      "name": "Sumo Logic",
+      "priority": 2,
+      "website": "https://www.sumologic.com",
+      "careers_url": "https://job-boards.greenhouse.io/sumologic",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "sumologic"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 32 LPA at SE II. Read-only dry run on 2026-12-29: 10 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 30,
+        "high_lpa": 34,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/sumo-logic/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "harness",
+      "name": "Harness",
+      "priority": 1,
+      "website": "https://www.harness.io",
+      "careers_url": "https://job-boards.greenhouse.io/harnessinc",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "harnessinc"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: about 28 LPA at SE1. Read-only dry run on 2026-12-29: 10 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 26,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/harness/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "sentinelone",
+      "name": "SentinelOne",
+      "priority": 2,
+      "website": "https://www.sentinelone.com",
+      "careers_url": "https://job-boards.greenhouse.io/sentinellabs",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "sentinellabs"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: median above 40 LPA, mostly senior data. Read-only dry run on 2026-12-29: 11 India jobs.",
+        "validated_at": "2026-12-29"
+      }
+    },
+    {
+      "id": "newrelic",
+      "name": "New Relic",
+      "priority": 2,
+      "website": "https://newrelic.com",
+      "careers_url": "https://job-boards.greenhouse.io/newrelic",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "newrelic"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 30 LPA at P2. Read-only dry run on 2026-12-29: 5 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 28,
+        "high_lpa": 32,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/new-relic/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "hackerrank",
+      "name": "HackerRank",
+      "priority": 2,
+      "website": "https://www.hackerrank.com",
+      "careers_url": "https://job-boards.greenhouse.io/hackerrank",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "hackerrank"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 23 LPA at SE1. Read-only dry run on 2026-12-29: 16 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 21,
+        "high_lpa": 25,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/hackerrank/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "zeta",
+      "name": "Zeta",
+      "priority": 2,
+      "website": "https://www.zeta.tech",
+      "careers_url": "https://jobs.lever.co/zeta",
+      "integration": {
+        "provider": "lever",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "site": "zeta",
+          "region": "global"
+        },
+        "notes": "Ownership: job ids on zeta.tech match this board. Pay: about 19 LPA at L1. Read-only dry run on 2026-12-29: 25 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/zeta/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "glance",
+      "name": "Glance",
+      "priority": 2,
+      "website": "https://glance.com",
+      "careers_url": "https://job-boards.greenhouse.io/glance",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "glance"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 27 LPA at SDE1 (InMobi group figure). Read-only dry run on 2026-12-29: 11 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 28,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/inmobi/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "citi",
+      "name": "Citi",
+      "priority": 2,
+      "website": "https://www.citigroup.com",
+      "careers_url": "https://citi.wd5.myworkdayjobs.com/2",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "citi",
+          "site": "2",
+          "host": "https://citi.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 15-22 LPA at C10. Read-only dry run on 2026-12-29: 646 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 15,
+        "high_lpa": 22,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/citi/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "jpmorgan",
+      "name": "JPMorgan Chase",
+      "priority": 2,
+      "website": "https://www.jpmorganchase.com",
+      "careers_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001",
+      "integration": {
+        "provider": "oracle_hcm",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "base_url": "https://jpmc.fa.oraclecloud.com",
+          "site_number": "CX_1001",
+          "language": "en",
+          "country_code": "IN",
+          "page_size": 100,
+          "max_pages": 80,
+          "fetch_details": true,
+          "max_detail_fetch": 600
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 12-20 LPA for Software Engineer I. Read-only dry run on 2026-12-29: 231 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://www.ambitionbox.com/salaries/jpmorgan-chase-and-co-dot-salaries/software-developer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "morganstanley",
+      "name": "Morgan Stanley",
+      "priority": 2,
+      "website": "https://www.morganstanley.com",
+      "careers_url": "https://ms.wd5.myworkdayjobs.com/External",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "ms",
+          "site": "External",
+          "host": "https://ms.wd5.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "facet_match": {
+            "parameter": "locations",
+            "pattern": "\\b(?:india|bengaluru|bangalore|hyderabad|pune|chennai|gurgaon|gurugram|mumbai|noida|delhi|vadodara|kolkata)\\b"
+          }
+        },
+        "notes": "Ownership: the Workday postings name the company. Pay: 19-22 LPA at Analyst. Read-only dry run on 2026-12-29: 46 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 22,
+        "confidence": "fair",
+        "source": "https://levels.fyi/companies/morgan-stanley/salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "yugabyte",
+      "name": "Yugabyte",
+      "priority": 2,
+      "website": "https://www.yugabyte.com",
+      "careers_url": "https://job-boards.greenhouse.io/yugabyte",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "yugabyte"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 16 LPA fixed and up for new graduates. Read-only dry run on 2026-12-29: 5 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 16,
+        "high_lpa": 24,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/1299210/yugabyte-software-engineer-india-new-grad",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "nium",
+      "name": "Nium",
+      "priority": 3,
+      "website": "https://www.nium.com",
+      "careers_url": "https://jobs.lever.co/nium",
+      "integration": {
+        "provider": "lever",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "site": "nium",
+          "region": "global"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 14-26 LPA at 2-5 years. Read-only dry run on 2026-12-29: 14 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 26,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/nium-salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "roku",
+      "name": "Roku",
+      "priority": 3,
+      "website": "https://www.roku.com",
+      "careers_url": "https://job-boards.greenhouse.io/roku",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "roku"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: high, but only senior figures found. Read-only dry run on 2026-12-29: 4 India jobs.",
+        "validated_at": "2026-12-29"
+      }
+    },
+    {
+      "id": "digitalocean",
+      "name": "DigitalOcean",
+      "priority": 2,
+      "website": "https://www.digitalocean.com",
+      "careers_url": "https://job-boards.greenhouse.io/digitalocean98",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "digitalocean98"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: 15-38 LPA at 2-3 years, thin data. Read-only dry run on 2026-12-29: 15 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 15,
+        "high_lpa": 38,
+        "confidence": "low",
+        "source": "https://www.levels.fyi/companies/digitalocean/salaries/software-engineer/title/backend-software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "coupang",
+      "name": "Coupang",
+      "priority": 2,
+      "website": "https://www.coupang.com",
+      "careers_url": "https://job-boards.greenhouse.io/coupang",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "coupang"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: about 18 LPA at 0-2 years. Read-only dry run on 2026-12-29: 36 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 16,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://6figr.com/in/salary/coupang",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "squarepoint",
+      "name": "Squarepoint Capital",
+      "priority": 1,
+      "website": "https://www.squarepoint-capital.com",
+      "careers_url": "https://job-boards.greenhouse.io/squarepointcapital",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "squarepointcapital"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: likely above 30 LPA, thin data. Read-only dry run on 2026-12-29: 23 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 30,
+        "high_lpa": 50,
+        "confidence": "low",
+        "source": "https://jobs.weekday.works/squarepoint-capital-software-developer---risk-technology",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "zenoti",
+      "name": "Zenoti",
+      "priority": 3,
+      "website": "https://www.zenoti.com",
+      "careers_url": "https://job-boards.greenhouse.io/zenoti",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "zenoti"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 11-20 LPA, borderline. Read-only dry run on 2026-12-29: 30 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 11,
+        "high_lpa": 20,
+        "confidence": "fair",
+        "source": "https://ambitionbox.com/salaries/zenoti-salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "pubmatic",
+      "name": "PubMatic",
+      "priority": 3,
+      "website": "https://pubmatic.com",
+      "careers_url": "https://job-boards.greenhouse.io/pubmatic",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "pubmatic"
+        },
+        "notes": "Ownership: job links are on the company's own domain. Pay: 9-23 LPA, borderline. Read-only dry run on 2026-12-29: 26 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 9,
+        "high_lpa": 23,
+        "confidence": "fair",
+        "source": "https://ambitionbox.com/salaries/pubmatic-salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "highlevel",
+      "name": "HighLevel",
+      "priority": 3,
+      "website": "https://www.gohighlevel.com",
+      "careers_url": "https://jobs.lever.co/gohighlevel",
+      "integration": {
+        "provider": "lever",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "site": "gohighlevel",
+          "region": "global"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 12-21 LPA, borderline. Read-only dry run on 2026-12-29: 56 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 12,
+        "high_lpa": 21,
+        "confidence": "fair",
+        "source": "https://ambitionbox.com/salaries/highlevel-salaries/sde1",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "skyflow",
+      "name": "Skyflow",
+      "priority": 3,
+      "website": "https://www.skyflow.com",
+      "careers_url": "https://jobs.ashbyhq.com/skyflow",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "skyflow"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 19-25 LPA, thin data. Read-only dry run on 2026-12-29: 5 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/skyflow-salaries/software-developer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "addepar",
+      "name": "Addepar",
+      "priority": 2,
+      "website": "https://addepar.com",
+      "careers_url": "https://job-boards.greenhouse.io/addepar1",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "addepar1"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 16-30 LPA at 2-3 years. Read-only dry run on 2026-12-29: 22 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 16,
+        "high_lpa": 30,
+        "confidence": "fair",
+        "source": "https://ambitionbox.com/salaries/addepar-salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "atlan",
+      "name": "Atlan",
+      "priority": 2,
+      "website": "https://atlan.com",
+      "careers_url": "https://jobs.ashbyhq.com/atlan",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "atlan"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 20 LPA at L1. Read-only dry run on 2026-12-29: 5 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 18,
+        "high_lpa": 22,
+        "confidence": "fair",
+        "source": "https://www.levels.fyi/companies/atlan/salaries/software-engineer/locations/india",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "singlestore",
+      "name": "SingleStore",
+      "priority": 3,
+      "website": "https://www.singlestore.com",
+      "careers_url": "https://job-boards.greenhouse.io/singlestore",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "singlestore"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: high, thin data. Read-only dry run on 2026-12-29: 5 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 38,
+        "high_lpa": 40,
+        "confidence": "low",
+        "source": "https://ambitionbox.com/salaries/singlestore-salaries/software-engineer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "alphagrep",
+      "name": "AlphaGrep",
+      "priority": 2,
+      "website": "https://www.alpha-grep.com",
+      "careers_url": "https://job-boards.greenhouse.io/alphagrepsecurities",
+      "integration": {
+        "provider": "greenhouse",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_token": "alphagrepsecurities"
+        },
+        "notes": "Ownership: all the board's jobs are listed on alpha-grep.com. Pay: likely high (trading firm), thin data. Read-only dry run on 2026-12-29: 7 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 25,
+        "high_lpa": 25,
+        "confidence": "low",
+        "source": "https://leetcode.com/discuss/compensation/1678088/alphagrep-sde-new-grad-bangalore",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "kla",
+      "name": "KLA",
+      "priority": 3,
+      "website": "https://www.kla.com",
+      "careers_url": "https://kla.wd1.myworkdayjobs.com/Search",
+      "integration": {
+        "provider": "workday",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "tenant": "kla",
+          "site": "Search",
+          "host": "https://kla.wd1.myworkdayjobs.com",
+          "locale": "en-US",
+          "page_size": 20,
+          "max_pages": 40,
+          "fetch_details": true,
+          "applied_facets": {
+            "Country": [
+              "c4f78be1a8f14da0ab49ce1162348a5e"
+            ]
+          }
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: 14-24 LPA. Read-only dry run on 2026-12-29: 64 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 14,
+        "high_lpa": 24,
+        "confidence": "fair",
+        "source": "https://www.ambitionbox.com/salaries/kla-salaries/software-developer",
+        "checked": "2026-12-29"
+      }
+    },
+    {
+      "id": "clickhouse",
+      "name": "ClickHouse",
+      "priority": 3,
+      "website": "https://clickhouse.com",
+      "careers_url": "https://jobs.ashbyhq.com/clickhouse",
+      "integration": {
+        "provider": "ashby",
+        "status": "active",
+        "verified": true,
+        "settings": {
+          "board_name": "clickhouse"
+        },
+        "notes": "Ownership: the company's careers page links to this board. Pay: about 21 LPA junior, thin data. Read-only dry run on 2026-12-29: 9 India jobs.",
+        "validated_at": "2026-12-29"
+      },
+      "pay": {
+        "low_lpa": 19,
+        "high_lpa": 23,
+        "confidence": "low",
+        "source": "https://6figr.com/in/salary/clickhouse--s",
+        "checked": "2026-12-29"
       }
     }
   ]

@@ -5,6 +5,7 @@ import { EmptyState, SectionHeading } from "../components";
 import { CompanyTile } from "../components/ui/company-tile";
 import { ScoreRing } from "../components/ui/score-ring";
 import { errorText } from "../lib";
+import { payText } from "../lib/pay";
 import {
   type ComparisonResponse,
   type RecommendationItem,
@@ -18,7 +19,7 @@ const SORTS: Array<{ value: string; label: string }> = [
   { value: "company", label: "Company" },
   { value: "location", label: "Location" },
   { value: "experience", label: "Experience required" },
-  { value: "salary", label: "Disclosed salary" },
+  { value: "salary", label: "Highest pay" },
 ];
 
 const ACTION_TONES: Record<string, string> = {
@@ -34,12 +35,6 @@ function ActionBadge({ item }: { item: RecommendationItem }) {
       {item.action_label}
     </span>
   );
-}
-
-function salaryLabel(item: RecommendationItem): string {
-  const pay = item.compensation;
-  if (pay.min_lpa === null) return "Pay not disclosed";
-  return pay.max_lpa && pay.max_lpa !== pay.min_lpa ? `${pay.min_lpa}-${pay.max_lpa} LPA` : `${pay.min_lpa} LPA`;
 }
 
 function ComparisonTable({ data, onClose }: { data: ComparisonResponse; onClose: () => void }) {
@@ -185,7 +180,7 @@ export function RecommendedView() {
     <div className="space-y-4">
       <SectionHeading
         title="Best matches"
-        description={summary ? `${summary.considered} jobs considered. The rules decide what to do next; freshness and disclosed pay only order the list.` : "Jobs that fit you, each with a clear next step."}
+        description={summary ? `${summary.considered} jobs considered. The rules decide what to do next; freshness only orders the list.` : "Jobs that fit you, each with a clear next step."}
         right={
           <button type="button" onClick={refresh} disabled={loading} className="icon-button" aria-label="Refresh" title="Refresh">
             <RefreshCw size={14} className={loading ? "loading-ring" : ""} />
@@ -244,7 +239,7 @@ export function RecommendedView() {
                   <span className="truncate">{item.title}</span>
                   <ExternalLink size={12} className="shrink-0 text-slate-500" aria-hidden="true" />
                 </a>
-                <p className="text-xs text-slate-500">{item.company} · {item.location ?? "Location not stated"} · {salaryLabel(item)}</p>
+                <p className="text-xs text-slate-500">{item.company} · {item.location ?? "Location not stated"} · {payText(item.compensation, item.expected_pay)}</p>
                 {item.missing_required_skills.length > 0 ? (
                   <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Missing required skills">
                     {item.missing_required_skills.map((skill) => <li key={skill} className="chip chip-miss">Missing {skill}</li>)}

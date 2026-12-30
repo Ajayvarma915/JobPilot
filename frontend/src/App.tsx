@@ -101,6 +101,7 @@ function App() {
     compensation_filter: "all",
     review_scope: "main",
     new_only: false,
+    sort: "match",
   });
 
   const [appliedFilters, setAppliedFilters] = useState<JobFilters>({
@@ -112,6 +113,7 @@ function App() {
     compensation_filter: "all",
     review_scope: "main",
     new_only: false,
+    sort: "match",
   });
 
   const [jobTitle, setJobTitle] = useState("");
@@ -186,6 +188,7 @@ function App() {
         compensation_filter: appliedFilters.compensation_filter,
         review_scope: appliedFilters.review_scope,
         new_only: String(appliedFilters.new_only),
+        sort: appliedFilters.sort,
       });
 
       if (appliedQuery) params.set("q", appliedQuery);
@@ -256,8 +259,9 @@ function App() {
     }
   }, [emailEventFilter]);
 
-  const handleEmailConnect = useCallback(() => {
-    window.open(`${API_BASE}/api/email/oauth/start`, "_blank", "noopener,noreferrer");
+  const handleEmailConnect = useCallback((accountId?: number) => {
+    const query = accountId ? `?account_id=${accountId}` : "";
+    window.open(`${API_BASE}/api/email/oauth/start${query}`, "_blank", "noopener,noreferrer");
   }, []);
 
   const handleEmailSync = useCallback(async () => {
@@ -273,6 +277,7 @@ function App() {
       let autoApplied = 0;
       let autoTracked = 0;
       let morePending = false;
+      let unread: string[] = [];
       for (let round = 0; round < 5; round += 1) {
         const result = await apiRequest<EmailSyncResult>("/api/email/sync", {
           method: "POST",
@@ -285,10 +290,11 @@ function App() {
         autoApplied += result.auto_applied ?? 0;
         autoTracked += result.auto_tracked ?? 0;
         morePending = result.more_pages_pending;
+        unread = (result.account_errors ?? []).map((failure) => failure.email_address ?? "Gmail");
         if (!morePending) break;
       }
       setEmailNotice(
-        `Sync complete: scanned ${scanned}, found ${imported} application email(s). ${autoApplied} updated your applications automatically (see Approved), ${review} wait for your review, ${duplicates} were already seen. ${autoTracked} application(s) made outside JobPilot were added to your tracker.${morePending ? " Older messages remain; press Sync Gmail again to continue." : " Your whole mailbox window has been read."} Applications found for jobs you do not track are listed under "Applications found in your email".`,
+        `Sync complete: scanned ${scanned}, found ${imported} application email(s). ${autoApplied} updated your applications automatically (see Approved), ${review} wait for your review, ${duplicates} were already seen. ${autoTracked} application(s) made outside JobPilot were added to your tracker.${morePending ? " Older messages remain; press Sync Gmail again to continue." : " Your whole mailbox window has been read."} Applications found for jobs you do not track are listed under "Applications found in your email".${unread.length ? ` Could not read ${unread.join(", ")}: see its warning above.` : ""}`,
       );
       setEmailSyncCount((count) => count + 1);
       setEmailEventFilter("pending");
@@ -300,23 +306,24 @@ function App() {
     }
   }, [loadApplications, loadEmailIntelligence]);
 
-  const handleEmailDisconnect = useCallback(async () => {
+  const handleEmailDisconnect = useCallback(async (accountId?: number) => {
+    const address = emailConnection?.accounts?.find((account) => account.id === accountId)?.email_address ?? "Gmail";
     const confirmed = window.confirm(
-      "Disconnect Gmail from JobPilot? Previously imported event history will remain in your local database.",
+      `Disconnect ${address} from JobPilot? Previously imported event history will remain in your local database.`,
     );
     if (!confirmed) return;
     setEmailError(null);
     setEmailNotice(null);
     try {
-      await apiRequest<{ connected: boolean; message: string }>("/api/email/disconnect", {
+      await apiRequest<{ connected: boolean; message: string }>(`/api/email/disconnect${accountId ? `?account_id=${accountId}` : ""}`, {
         method: "POST",
       });
-      setEmailNotice("Gmail was disconnected. Previously imported event history was retained.");
+      setEmailNotice(`${address} was disconnected. Previously imported event history was retained.`);
       await loadEmailIntelligence();
     } catch (error) {
       setEmailError(errorText(error));
     }
-  }, [loadEmailIntelligence]);
+  }, [emailConnection, loadEmailIntelligence]);
 
   const handleEmailEventReview = useCallback(async (
     eventId: number,
@@ -573,6 +580,7 @@ function App() {
       compensation_filter: filterDraft.compensation_filter,
       review_scope: filterDraft.review_scope,
       new_only: filterDraft.new_only,
+      sort: filterDraft.sort,
     });
     setSuggestionsOpen(false);
   };
@@ -603,6 +611,7 @@ function App() {
       compensation_filter: filterDraft.compensation_filter,
       review_scope: filterDraft.review_scope,
       new_only: filterDraft.new_only,
+      sort: filterDraft.sort,
     };
 
     // When the query matched a company name rather than the title, and the

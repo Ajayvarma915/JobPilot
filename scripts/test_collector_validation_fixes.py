@@ -49,6 +49,21 @@ def test_oracle_country_filter_is_applied_client_side() -> None:
     check(ids == ["1", "3"], f"US row must be dropped, India and country-less rows kept; got {ids}")
 
 
+def test_oracle_keeps_reading_after_a_short_page() -> None:
+    """Live JPMorgan feed returned 99 of 100 rows on a middle page; reading stopped there."""
+    def page(ids: list[str], total: int) -> FakeResponse:
+        return FakeResponse({"items": [{"TotalJobsCount": total, "requisitionList": [
+            {"Id": i, "Title": "Software Engineer", "PrimaryLocationCountry": "IN"} for i in ids]}]})
+
+    collector = OracleHCMCollector(base_url="https://t.fa.ocs.oraclecloud.com", site_number="S",
+                                   company_name="T", page_size=3)
+    pages = [page(["1", "2", "3"], 8), page(["4", "5"], 8), page(["6", "7", "8"], 8)]
+    with patch.object(collector.session, "get", side_effect=pages) as get:
+        jobs = collector.collect()
+    check([job["external_id"] for job in jobs] == [str(n) for n in range(1, 9)], f"all rows expected; got {len(jobs)}")
+    check(get.call_count == 3, f"must stop at the feed's total; got {get.call_count} requests")
+
+
 def test_oracle_detail_fetch_is_bounded_and_fault_tolerant() -> None:
     rows = {"items": [{"requisitionList": [
         {"Id": "1", "Title": "Software Engineer", "PrimaryLocationCountry": "IN", "ExternalDescription": "Already described."},  # the full text, not a summary line
@@ -221,7 +236,8 @@ TESTS = [
     ("Atlassian feed normalization", test_atlassian_listing_normalization),
     ("Workday paginates beyond two pages", test_workday_paginates_past_two_pages_when_total_only_on_first_page),
     ("Oracle country filter applied client-side", test_oracle_country_filter_is_applied_client_side),
-    ("Oracle detail fetch bounded and fault tolerant", test_oracle_detail_fetch_is_bounded_and_fault_tolerant),
+    ("Oracle keeps reading after a short page", test_oracle_keeps_reading_after_a_short_page),
+    ("Oracle detail fetch bounded and fault tolerant",test_oracle_detail_fetch_is_bounded_and_fault_tolerant),
     ("Amazon default search uses working country filter", test_amazon_uses_working_country_filter_and_no_band_by_default),
     ("Amazon band filter optional", test_amazon_band_filter_still_available_when_requested),
 ]

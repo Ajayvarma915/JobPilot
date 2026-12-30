@@ -64,6 +64,7 @@ from app.services.sync_summary import build_change_summary
 from app.services.job_status import CLOSED as JOB_CLOSED, OPEN as JOB_OPEN, UNKNOWN as JOB_UNKNOWN, classify_google_page, classify_job_page, decide as decide_job_status, list_only as job_list_only
 from app.db.job_repository import JobRepository
 from app.services import job_review, sync_runner
+from app.services.company_pay import company_pay_lookup, pay_sort_value
 from app.services.job_import import ImportError_, fetch_job
 from app.services.job_compare import build_comparison
 from app.resume.tailoring_report import FabricationError, build_tailoring_report, fabrication_check
@@ -822,7 +823,8 @@ def list_locations(
 
         for entry in _location_entries(stored_location):
             city_key = _normalize_city(entry)
-            if not city_key:
+            # A job listed only as "India" is counted by the country option below.
+            if not city_key or city_key.casefold() == "india":
                 continue
 
             display = CITY_DISPLAY_NAMES.get(
@@ -1029,6 +1031,8 @@ def list_jobs(
         description=("main = office and hybrid jobs, remote = remote-only jobs you could work from India, "
                      "review = jobs waiting for your Accept/Dismiss, dismissed = jobs you dismissed."),
     ),
+    sort: Literal["match", "pay"] = Query(
+        default="match", description="match = best match first, pay = highest stated or likely pay first."),
     limit: int = Query(default=25, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -1154,6 +1158,15 @@ def list_jobs(
         ),
         reverse=True,
     )
+    pay_lookup = company_pay_lookup()
+    if sort == "pay":
+        # A stable sort: jobs with the same pay stay in match order, and unknown pay goes last.
+        ranked.sort(
+            key=lambda row: pay_sort_value(
+                _compensation_signal(row[0].description or ""), pay_lookup.get(row[1].name.casefold())
+            ) or 0,
+            reverse=True,
+        )
     page_results = ranked[offset:offset + limit]
     confirmed = _confirmed_skills()
 
@@ -1185,6 +1198,7 @@ def list_jobs(
                 "experience_level": job.experience_level,
                 "employment_type": job.employment_type,
                 "compensation": _compensation_signal(job.description or ""),
+                "expected_pay": pay_lookup.get(company_obj.name.casefold()),
                 "posted_at": (
                     job.posted_at.isoformat() if job.posted_at else None
                 ),
@@ -1237,7 +1251,7 @@ def list_jobs(
                 else None
             ),
             "candidate_experience_years": _candidate_experience_years(),
-            "sort": "candidate_match_score_descending",
+            "sort": "likely_pay_descending" if sort == "pay" else "candidate_match_score_descending",
         },
         "match_cache": {"ready": True, "pending_jobs": 0, "scheduled_jobs": 0},
     }
@@ -1279,6 +1293,7 @@ def recommendations(
         priorities = {}
 
     items: list[dict[str, Any]] = []
+    pay_lookup = company_pay_lookup()
     for job, company_obj, matched_location in candidates:
         match_data = cached.get(int(job.id))
         if match_data is None:
@@ -1309,6 +1324,7 @@ def recommendations(
             "mismatches": match_data.get("mismatches") or {},
             "eligibility": match_data.get("eligibility") or {},
             "compensation": compensation,
+            "expected_pay": pay_lookup.get(company_obj.name.casefold()),
             **opportunity,
         })
     db.commit()
@@ -1326,7 +1342,7 @@ def recommendations(
         "company": lambda i: (i["company"].lower(), -i["opportunity_score"]),
         "location": lambda i: ((i["location"] or "").lower(), -i["opportunity_score"]),
         "experience": lambda i: (i["required_years"] is None, i["required_years"] or 0, -i["opportunity_score"]),
-        "salary": lambda i: (i["compensation"].get("min_lpa") is None, -(i["compensation"].get("min_lpa") or 0), -i["opportunity_score"]),
+        "salary": lambda i: (-(pay_sort_value(i["compensation"], i["expected_pay"]) or 0), -i["opportunity_score"]),
     }
     visible.sort(key=sort_keys[sort], reverse=(sort == "newest"))
     return {

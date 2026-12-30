@@ -47,6 +47,8 @@ export interface FilterOption {
   meta?: string;
 }
 
+export type JobSort = "match" | "pay";
+
 export interface JobFilters {
   company: string;
   location: string;
@@ -56,6 +58,7 @@ export interface JobFilters {
   compensation_filter: CompensationFilter;
   review_scope: ReviewScope;
   new_only: boolean;
+  sort: JobSort;
 }
 
 // Why a stored job is waiting for your decision (only present on jobs the sync held for review).
@@ -104,6 +107,15 @@ export interface JobCompensation {
   target_floor_lpa: number;
 }
 
+// Company-level figure for about 1-2 years' experience, from self-reported salaries. Not from the posting.
+export interface ExpectedPay {
+  low_lpa: number;
+  high_lpa: number;
+  confidence: "fair" | "low";
+  source: string;
+  checked: string;
+}
+
 export interface Job {
   id: number;
   external_id: string | null;
@@ -117,6 +129,7 @@ export interface Job {
   experience_level: string | null;
   employment_type: string | null;
   compensation?: JobCompensation;
+  expected_pay?: ExpectedPay | null;
   posted_at: string | null;
   first_seen_at: string | null;
   last_seen_at: string | null;
@@ -444,6 +457,7 @@ export interface RecommendationItem {
   signals: string[];
   components: Record<string, number>;
   compensation: { status: string; min_lpa: number | null; max_lpa: number | null };
+  expected_pay?: ExpectedPay | null;
 }
 
 export interface SkillGapReport {

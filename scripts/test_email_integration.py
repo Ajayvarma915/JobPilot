@@ -5,6 +5,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -905,6 +906,176 @@ class GmailIntegrationTests(unittest.TestCase):
         self.assertEqual(first.status_code, 200, first.text)
         second = self.client.post(f"/api/email/events/{event['id']}/review", json=payload)
         self.assertEqual(second.status_code, 409)
+
+
+    # ---------------- more than one Gmail account ----------------
+
+    def _two_accounts(self) -> None:
+        """Accounts 1 and 2, each with a stand-in sign-in file (the folder is temporary)."""
+        for account_id, address in ((1, "first@example.com"), (2, "second@example.com")):
+            token = self.email_module._token_path(account_id)
+            token.parent.mkdir(parents=True, exist_ok=True)
+            token.write_text("{}", encoding="utf-8")
+            self.addCleanup(token.unlink, missing_ok=True)
+            connection = sqlite3.connect(self.database_path)
+            try:
+                connection.execute(
+                    "INSERT INTO email_sync_state (id, email_address) VALUES (?, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET email_address = excluded.email_address", (account_id, address))
+                connection.commit()
+            finally:
+                connection.close()
+
+    def test_sync_reads_every_account_and_notes_which_one_each_email_came_from(self) -> None:
+        self._two_accounts()
+        boxes = {1: _FakeGmailService(_message(message_id="first-box-1")), 2: _FakeGmailService(_message(message_id="second-box-1"))}
+        with patch.object(self.email_module, "_gmail_service", side_effect=lambda account_id=1: boxes[account_id]):
+            sync = self.client.post("/api/email/sync", json={"max_messages": 10})
+        self.assertEqual(sync.status_code, 200, sync.text)
+        self.assertEqual((sync.json()["scanned"], sync.json()["imported"], sync.json()["account_errors"]), (2, 2, []))
+        events = self.client.get("/api/email/events").json()["items"]
+        self.assertEqual({e["gmail_message_id"]: e["account_email"] for e in events},
+                         {"first-box-1": "first@example.com", "second-box-1": "second@example.com"})
+        status = self.client.get("/api/email/status").json()
+        self.assertEqual([(a["id"], a["connected"], a["last_sync_scanned"]) for a in status["accounts"]], [(1, True, 1), (2, True, 1)])
+        self.assertIsNotNone(status["last_sync_at"])
+
+    def test_one_expired_sign_in_does_not_stop_the_other_account(self) -> None:
+        self._two_accounts()
+        module = self.email_module
+
+        def service(account_id=1):
+            if account_id == 2:
+                raise module.HTTPException(status_code=401, detail=module.GMAIL_RECONNECT_MESSAGE)
+            return _FakeGmailService(_message(message_id="first-box-2"))
+
+        with patch.object(module, "_gmail_service", side_effect=service):
+            sync = self.client.post("/api/email/sync", json={"max_messages": 10})
+        self.assertEqual(sync.status_code, 200, sync.text)
+        self.assertEqual(sync.json()["imported"], 1)
+        self.assertEqual([failure["email_address"] for failure in sync.json()["account_errors"]], ["second@example.com"])
+        status = self.client.get("/api/email/status").json()
+        self.assertTrue(status["connected"])
+        self.assertTrue(status["needs_reconnect"])
+        self.assertEqual([a["needs_reconnect"] for a in status["accounts"]], [False, True])
+
+    def test_disconnecting_one_account_keeps_the_other(self) -> None:
+        self._two_accounts()
+        self.assertEqual(self.client.post("/api/email/disconnect?account_id=2").status_code, 200)
+        status = self.client.get("/api/email/status").json()
+        self.assertEqual([a["email_address"] for a in status["accounts"]], ["first@example.com"])
+        self.assertTrue(self.email_module._token_path(1).is_file())
+        self.assertFalse(self.email_module._token_path(2).exists())
+
+    def test_signing_in_again_keeps_the_place_and_a_new_address_gets_its_own(self) -> None:
+        module = self.email_module
+        for account_id in (1, 2):
+            self.addCleanup(module._token_path(account_id).unlink, missing_ok=True)
+
+        class Credentials:
+            def __init__(self, address):
+                self.address = address
+
+            def to_json(self):
+                return self.address
+
+        class Flow:
+            code_verifier = "verifier"
+            address = ""
+            options: list = []
+
+            def authorization_url(self, **options):
+                Flow.options.append(options)
+                return "https://accounts.example.test/auth", None
+
+            def fetch_token(self, code):
+                self.credentials = Credentials(Flow.address)
+
+        def profile_service(credentials):
+            service = unittest.mock.MagicMock()
+            service.users.return_value.getProfile.return_value.execute.return_value = {"emailAddress": credentials.address}
+            return service
+
+        def sign_in(address, account_id=None):
+            Flow.address = address
+            path = "/api/email/oauth/start" + (f"?account_id={account_id}" if account_id else "")
+            started = self.client.get(path, follow_redirects=False)
+            self.assertEqual(started.status_code, 302, started.text)
+            state = started.cookies["jobpilot_gmail_oauth_state"]
+            done = self.client.get(f"/api/email/oauth/callback?code=c&state={state}")
+            self.assertEqual(done.status_code, 200, done.text)
+
+        with patch.object(module, "_google_flow", side_effect=lambda *a, **k: Flow()), \
+                patch.object(module, "_service_for_credentials", side_effect=profile_service):
+            sign_in("first@example.com")
+            sign_in("second@example.com")
+            sign_in("First@example.com", account_id=1)
+        accounts = self.client.get("/api/email/status").json()["accounts"]
+        self.assertEqual([(a["id"], a["email_address"]) for a in accounts], [(1, "First@example.com"), (2, "second@example.com")])
+        self.assertEqual(module._token_path(2).read_text(encoding="utf-8"), "second@example.com")
+        self.assertEqual(module._token_path(2).name, "gmail_token_2.json")
+        self.assertIn("select_account", Flow.options[0]["prompt"])
+        self.assertEqual(Flow.options[2]["login_hint"], "first@example.com")
+
+    def test_a_database_from_before_two_accounts_is_upgraded_without_losing_anything(self) -> None:
+        old = sqlite3.connect(":memory:")
+        old.row_factory = sqlite3.Row
+        self.addCleanup(old.close)
+        self.email_module._ensure_email_schema(old)
+        old.executescript(
+            """
+            DROP TABLE email_sync_state;
+            CREATE TABLE email_sync_state (id INTEGER PRIMARY KEY CHECK (id = 1), email_address TEXT, connected_at TEXT,
+                last_sync_at TEXT, last_sync_imported INTEGER NOT NULL DEFAULT 0, last_sync_scanned INTEGER NOT NULL DEFAULT 0,
+                last_error TEXT, next_page_token TEXT, sync_query_days_back INTEGER);
+            INSERT INTO email_sync_state VALUES (1, 'kept@example.com', 'c', 's', 3, 9, NULL, 'page-2', 180);
+            ALTER TABLE application_email_events DROP COLUMN account_email;
+            INSERT INTO application_email_events (gmail_message_id, event_type, classification_confidence, proposed_status, created_at)
+                VALUES ('old-mail', 'rejection', 0.9, 'rejected', 'then');
+            """
+        )
+        self.email_module._ensure_email_schema(old)
+        self.email_module._ensure_email_schema(old)  # running it again changes nothing
+        kept = tuple(old.execute("SELECT * FROM email_sync_state").fetchone())
+        self.assertEqual(kept, (1, "kept@example.com", "c", "s", 3, 9, None, "page-2", 180))
+        old.execute("INSERT INTO email_sync_state (id, email_address) VALUES (2, 'new@example.com')")
+        self.assertEqual(old.execute("SELECT account_email FROM application_email_events").fetchone()[0], "kept@example.com")
+
+
+    def test_database_stays_usable_while_mail_is_downloading(self) -> None:
+        """Regression: the database stayed locked between downloads, so Reconnect failed during a long sync."""
+        first = _message(message_id="slow-1")
+        second = _message(message_id="slow-2")
+        writable = []
+
+        class Messages(_PagedFakeMessages):
+            def get(inner, **kwargs):
+                other = sqlite3.connect(self.database_path, timeout=0.2)
+                try:  # another request writing while this email is still being downloaded
+                    other.execute("INSERT OR REPLACE INTO email_settings (key, value) VALUES ('auto_update', '0')")
+                    other.commit()
+                    writable.append(True)
+                except sqlite3.OperationalError:
+                    writable.append(False)
+                finally:
+                    other.close()
+                return super().get(**kwargs)
+
+        service = _PagedFakeGmailService({}, {})
+        service.users()._messages = Messages(
+            {"slow-1": first, "slow-2": second}, {None: {"messages": [{"id": "slow-1"}, {"id": "slow-2"}]}})
+        with patch.object(self.email_module, "_gmail_service", return_value=service):
+            sync = self.client.post("/api/email/sync", json={"max_messages": 10})
+        self.assertEqual(sync.status_code, 200, sync.text)
+        self.assertEqual(writable, [True, True])
+
+    def test_a_second_sync_waits_for_the_first(self) -> None:
+        self.assertTrue(self.email_module._SYNC_RUNNING.acquire(blocking=False))
+        try:
+            answer = self.client.post("/api/email/sync", json={})
+        finally:
+            self.email_module._SYNC_RUNNING.release()
+        self.assertEqual(answer.status_code, 409, answer.text)
 
 
 if __name__ == "__main__":

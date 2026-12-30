@@ -12,6 +12,7 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Path as ApiPath, Query, status
 from pydantic import BaseModel, Field
@@ -89,6 +90,13 @@ def ensure_table(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE email_application_suggestions ADD COLUMN job_code TEXT NOT NULL DEFAULT ''")
     if "added_automatically" not in columns:
         connection.execute("ALTER TABLE email_application_suggestions ADD COLUMN added_automatically INTEGER NOT NULL DEFAULT 0")
+
+
+def gmail_link(suggestion: sqlite3.Row) -> str:
+    """Open the email in the mailbox it was read from."""
+    account = suggestion["account_email"] if "account_email" in suggestion.keys() else None
+    mailbox = f"?authuser={quote(account)}" if account else "u/0/"
+    return f"https://mail.google.com/mail/{mailbox}#all/{suggestion['gmail_message_id']}"
 
 
 def guess_company(sender: str) -> str:
@@ -268,7 +276,7 @@ def _create_application(connection: sqlite3.Connection, suggestion: sqlite3.Row,
         company = connection.execute("SELECT id FROM companies WHERE name = ? COLLATE NOCASE", (company_name,)).fetchone()
         company_id = int(company["id"]) if company else _insert(connection, "companies", {"name": company_name, "source_type": "email", "created_at": now})
         external_id = f"email-{message_id}"
-        url = url or f"https://mail.google.com/mail/u/0/#all/{message_id}"
+        url = url or gmail_link(suggestion)
         job_columns = {row[1] for row in connection.execute("PRAGMA table_info(jobs)")}
         if "external_id" in job_columns:
             job = connection.execute("SELECT id FROM jobs WHERE source = 'email_application' AND external_id = ?", (external_id,)).fetchone()

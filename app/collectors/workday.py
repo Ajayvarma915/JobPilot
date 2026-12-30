@@ -165,7 +165,9 @@ class WorkdayCollector(JobCollector):
             if isinstance(page_total, int) and page_total > 0:
                 known_total = page_total
             offset += len(postings)
-            if not postings or len(postings) < self.page_size or (known_total is not None and offset >= known_total):
+            # A short page is only the end when the feed gave no total (see oracle_hcm.py).
+            last = offset >= known_total if known_total is not None else len(postings) < self.page_size
+            if not postings or last:
                 reached_end = True
                 break
         if not reached_end:

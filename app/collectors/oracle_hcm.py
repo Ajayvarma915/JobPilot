@@ -66,6 +66,7 @@ class OracleHCMCollector(JobCollector):
         results: list[dict[str, Any]] = []
         seen: set[str] = set()
         offset = 0
+        total: int | None = None
         for _ in range(self.max_pages):
             finder = (
                 f"findReqs;siteNumber={self.site_number},offset={offset},"
@@ -89,9 +90,12 @@ class OracleHCMCollector(JobCollector):
                     continue
                 seen.add(job["external_id"])
                 results.append(job)
-            if len(rows) < self.page_size:
-                break
             offset += len(rows)
+            total = self._total_count(payload) or total
+            # A page can hold one row fewer than asked and still not be the last one (seen live
+            # on JPMorgan's feed), so the feed's own total decides when it gives one.
+            if (offset >= total) if total else (len(rows) < self.page_size):
+                break
         if self.fetch_details:
             self._enrich_descriptions(results)
         return results
@@ -153,6 +157,12 @@ class OracleHCMCollector(JobCollector):
                 job["description"] = description
                 job.pop("_summary_only", None)
             job["_jobpilot_detail_fetch_status"] = "fetched" if description else "fetched_without_description"
+
+    @staticmethod
+    def _total_count(payload: Any) -> int | None:
+        items = payload.get("items") if isinstance(payload, dict) else None
+        total = items[0].get("TotalJobsCount") if items and isinstance(items[0], dict) else None
+        return total if isinstance(total, int) and total > 0 else None
 
     @staticmethod
     def _extract_requisitions(payload: Any) -> list[dict[str, Any]]:

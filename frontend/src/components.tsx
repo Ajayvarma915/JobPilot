@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { CheckCircle2, ChevronDown, Navigation, Search, type LucideIcon } from "lucide-react";
 
-import { type FilterOption, type JobCompensation, type JobMatch } from "./types";
+import { payText } from "./lib/pay";
+import { type ExpectedPay, type FilterOption, type JobCompensation, type JobMatch } from "./types";
 
 const SCORE_TONE: Record<JobMatch["recommendation"], string> = {
   strong_match: "bg-emerald-400",
@@ -402,8 +403,21 @@ export function EmptyState({
   );
 }
 
-export function CompensationBadge({ compensation }: { compensation?: JobCompensation }) {
+export function CompensationBadge({ compensation, expected }: { compensation?: JobCompensation; expected?: ExpectedPay | null }) {
   if (!compensation) return null;
+  if (compensation.min_lpa === null && expected) {
+    return (
+      <a
+        href={expected.source}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex rounded-full border border-slate-700 bg-slate-800/50 px-2 py-1 text-xs text-slate-300 hover:underline"
+        title={`Not from this posting. Self-reported total pay at this company for about 1–2 years' experience, checked ${expected.checked}. Open the source.`}
+      >
+        {payText(compensation, expected)}
+      </a>
+    );
+  }
   const formatRange = () => {
     if (compensation.min_lpa === null || compensation.max_lpa === null) return "Pay not disclosed";
     if (compensation.min_lpa === compensation.max_lpa) return `₹${compensation.min_lpa} LPA`;
@@ -417,7 +431,7 @@ export function CompensationBadge({ compensation }: { compensation?: JobCompensa
         ? `Range overlaps ₹25+ · ${formatRange()}`
         : compensation.status === "below_target"
           ? `Below ₹${compensation.target_floor_lpa}+ target`
-          : "Pay not disclosed · verify";
+          : "Pay not known";
   const tone = compensation.status === "target_30_plus"
     ? "border-emerald-400/25 bg-emerald-400/[0.09] text-emerald-200"
     : compensation.status === "target_25_plus"

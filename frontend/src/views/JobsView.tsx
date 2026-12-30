@@ -19,6 +19,7 @@ import { ApplyCheckPanel } from "./ApplyCheckPanel";
 import { UpdateJobsButton } from "./UpdateJobsButton";
 import { AddJobByLink } from "./AddJobByLink";
 import { CompensationBadge, EmptyState, MatchDetails, SearchableFilter } from "../components";
+import { payText } from "../lib/pay";
 import { CompanyTile } from "../components/ui/company-tile";
 import { Drawer } from "../components/ui/drawer";
 import { ScoreRing } from "../components/ui/score-ring";
@@ -27,7 +28,7 @@ import { cn } from "../lib/cn";
 import { useMediaQuery } from "../lib/use-media-query";
 import { formatNumber, sourceLabel } from "../lib";
 import { formatDay } from "../lib/format";
-import { type CareerLevelFilter, type FilterOption, type Job, type JobFilters, type JobTitleSuggestion, type ReviewScope, type RoleScopeFilter } from "../types";
+import { type CareerLevelFilter, type FilterOption, type Job, type JobFilters, type JobSort, type JobTitleSuggestion, type ReviewScope, type RoleScopeFilter } from "../types";
 
 const PAGE_SIZE = 10;
 
@@ -133,7 +134,7 @@ function JobDetail({ job, tracked, tracking, onTrack, onTailor, onReviewDecision
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {job.match && <span className={cn("chip", RATING_CHIP[job.match.recommendation])}>{job.match.recommendation_label}</span>}
-            <CompensationBadge compensation={job.compensation} />
+            <CompensationBadge compensation={job.compensation} expected={job.expected_pay} />
             {job.last_seen_at && <span className="text-xs text-slate-500">Listed as of {formatDay(job.last_seen_at)}</span>}
           </div>
         </div>
@@ -257,7 +258,7 @@ export function JobsView({
   const companyChosen = filterDraft.company === "" || companyOptions.some((option) => option.value === filterDraft.company);
   const locationChosen = filterDraft.location === "" || filterDraft.location === "India" || locationOptions.some((option) => option.value === filterDraft.location);
   const choice = companyChosen && locationChosen
-    ? [filterDraft.company, filterDraft.location, filterDraft.source, filterDraft.career_level, filterDraft.role_scope, filterDraft.new_only].join("|")
+    ? [filterDraft.company, filterDraft.location, filterDraft.source, filterDraft.career_level, filterDraft.role_scope, filterDraft.new_only, filterDraft.sort].join("|")
     : null;
   const lastChoice = useRef(choice);
   useEffect(() => {
@@ -317,7 +318,7 @@ export function JobsView({
           </button>
         </div>
       </div>
-      <p className="-mt-1 text-[13px] text-slate-500">{SCOPE_HINT[reviewScope]}</p>
+      <p className="-mt-1 text-[13px] text-slate-500">{filterDraft.sort === "pay" ? SCOPE_HINT[reviewScope].replace("best match first", "highest pay first") : SCOPE_HINT[reviewScope]}</p>
 
       <form ref={form} onSubmit={onApplyFilters} className="space-y-2">
         <div className="flex flex-wrap gap-2">
@@ -365,6 +366,10 @@ export function JobsView({
           <div className="w-full sm:w-44">
             <SearchableFilter label="Location" value={filterDraft.location} placeholder="All locations" allOptionLabel="All locations" options={locationOptions} onChange={(value) => setFilterDraft({ ...filterDraft, location: value })} />
           </div>
+          <select className="field !w-auto" value={filterDraft.sort} aria-label="Sort jobs" onChange={(event) => setFilterDraft({ ...filterDraft, sort: event.target.value as JobSort })}>
+            <option value="match">Best match first</option>
+            <option value="pay">Highest pay first</option>
+          </select>
           <button type="button" className="secondary-button" aria-expanded={moreFilters} onClick={() => setMoreFilters((value) => !value)}>
             <SlidersHorizontal size={13} /> Filters{extraFilters > 0 && <span className="tabular-nums text-slate-500">{extraFilters}</span>}
           </button>
@@ -434,6 +439,7 @@ export function JobsView({
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-[13px] font-semibold leading-5 text-slate-100">{job.title}</span>
                         <span className="block truncate text-xs text-slate-500">{[job.company?.name || "Unknown company", job.location].filter(Boolean).join(" · ")}</span>
+                        <span className="block truncate text-xs tabular-nums text-slate-400">{payText(job.compensation, job.expected_pay)}</span>
                         {(job.is_new || isTracked(job.id) || job.review?.status === "pending") && (
                           <span className="mt-1 flex gap-1.5">
                             {job.is_new && <span className="chip !border-ink !bg-mint !px-2 !py-0 text-ink">New</span>}

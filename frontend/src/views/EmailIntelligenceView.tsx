@@ -6,6 +6,18 @@ import { EmailSuggestions } from "./EmailSuggestions";
 import { EmailAutoUpdate } from "./EmailAutoUpdate";
 import { type ApplicationStatus, type TrackedApplication } from "../types";
 
+export interface GmailAccount {
+  id: number;
+  email_address: string;
+  connected: boolean;
+  needs_reconnect: boolean;
+  connected_at: string | null;
+  last_sync_at: string | null;
+  last_sync_imported: number;
+  last_sync_scanned: number;
+  last_error: string | null;
+}
+
 export interface EmailConnectionStatus {
   provider: "gmail";
   oauth_configured: boolean;
@@ -19,6 +31,8 @@ export interface EmailConnectionStatus {
   last_error: string | null;
   requested_scope: string;
   stores_full_email_body: boolean;
+  accounts?: GmailAccount[];
+  can_add_account?: boolean;
 }
 
 export type EmailReviewFilter = "pending" | "approved" | "ignored";
@@ -34,6 +48,7 @@ export interface ApplicationEmailEvent {
   id: number;
   gmail_message_id: string;
   gmail_thread_id: string | null;
+  account_email?: string | null;
   received_at: string | null;
   sender: string;
   subject: string;
@@ -77,6 +92,7 @@ export interface EmailSyncResult {
   auto_tracked?: number;
   more_pages_pending: boolean;
   full_email_bodies_stored: boolean;
+  account_errors?: { email_address: string | null; detail: string }[];
   note: string;
 }
 
@@ -136,9 +152,9 @@ export function EmailIntelligenceView({
   eventTotal: number;
   onFilterChange: (filter: EmailReviewFilter) => void;
   onRefresh: () => void;
-  onConnect: () => void;
+  onConnect: (accountId?: number) => void;
   onSync: () => void;
-  onDisconnect: () => void;
+  onDisconnect: (accountId?: number) => void;
   onReview: (
     eventId: number,
     decision: "approve" | "ignore",
@@ -146,6 +162,7 @@ export function EmailIntelligenceView({
   ) => void;
   onSelectApplication: (eventId: number, applicationId: string) => void;
 }) {
+  const accounts = connection?.accounts ?? [];
   return (
     <div className="space-y-5">
       <SectionHeading
@@ -195,40 +212,57 @@ export function EmailIntelligenceView({
         </section>
       )}
 
-      {connection?.connected && (
-        <section className="panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3" aria-label="Gmail connection">
-          <div className="min-w-0 text-[13px]">
-            <p className="flex items-center gap-2 text-slate-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span className="truncate">{connection.email_address || "Gmail connected"}</span>
-              <span className="text-slate-500">read-only</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {connection.last_sync_at
-                ? `Last sync ${emailDateLabel(connection.last_sync_at)}: ${formatNumber(connection.last_sync_imported)} events from ${formatNumber(connection.last_sync_scanned)} messages`
-                : "Not synced yet"}
-            </p>
-            {connection.last_error && <p className="mt-1 text-xs text-amber-200">Last sync warning: {connection.last_error}</p>}
-          </div>
-          <button className="secondary-button" onClick={onDisconnect}>Disconnect</button>
+      {accounts.length > 0 && (
+        <section className="panel rounded-xl" aria-label="Gmail accounts">
+          <ul className="divide-y divide-slate-800/80">
+            {accounts.map((account) => (
+              <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 text-[13px]">
+                  <p className="flex items-center gap-2 text-slate-200">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${account.connected ? "bg-emerald-400" : "bg-amber-300"}`} />
+                    <span className="truncate">{account.email_address}</span>
+                    <span className="text-slate-500">{account.needs_reconnect ? "sign-in expired" : "read-only"}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {account.last_sync_at
+                      ? `Last sync ${emailDateLabel(account.last_sync_at)}: ${formatNumber(account.last_sync_imported)} events from ${formatNumber(account.last_sync_scanned)} messages`
+                      : "Not synced yet"}
+                  </p>
+                  {account.last_error && <p className="mt-1 text-xs text-amber-200">Last sync warning: {account.last_error}</p>}
+                </div>
+                <div className="flex gap-2">
+                  {account.needs_reconnect && (
+                    <button className="primary-button" onClick={() => onConnect(account.id)} aria-label={`Reconnect ${account.email_address}`}>
+                      <ExternalLink size={14} /> Reconnect
+                    </button>
+                  )}
+                  <button className="secondary-button" onClick={() => onDisconnect(account.id)} aria-label={`Disconnect ${account.email_address}`}>Disconnect</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {connection?.can_add_account && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-slate-800/80 px-4 py-3">
+              <button className="secondary-button" onClick={() => onConnect()}>
+                <Mail size={14} /> Add another Gmail
+              </button>
+              <p className="text-xs text-slate-500">For applications that go to a different address. Sync reads every account.</p>
+            </div>
+          )}
         </section>
       )}
 
-      {!connection?.connected && connection?.oauth_configured && (
+      {accounts.length === 0 && connection?.oauth_configured && (
         <section className="rounded-2xl border border-slate-800/80 bg-surface p-5">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">
-                {connection.needs_reconnect ? "Reconnect your Gmail account" : "Connect your Gmail account"}
-              </h2>
+              <h2 className="text-sm font-semibold text-slate-100">Connect your Gmail account</h2>
               <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-                {connection.needs_reconnect
-                  ? "Google no longer accepts the saved sign-in, so no new emails are being read. Reconnect, then press Sync Gmail to catch up."
-                  : "Google will ask you to grant read-only permission. Authorization opens in a separate tab so you can return here afterwards."}
+                Google will ask you to grant read-only permission. Authorization opens in a separate tab so you can return here afterwards.
               </p>
             </div>
-            <button className="primary-button self-start" onClick={onConnect}>
-              <ExternalLink size={14} /> {connection.needs_reconnect ? "Reconnect Gmail" : "Connect Gmail"}
+            <button className="primary-button self-start" onClick={() => onConnect()}>
+              <ExternalLink size={14} /> Connect Gmail
             </button>
           </div>
         </section>
@@ -306,7 +340,7 @@ export function EmailIntelligenceView({
                       <span className="text-xs font-medium text-slate-500">Proposed status</span>
                       <span className="rounded-lg border border-amber-300/15 bg-amber-300/[0.06] px-2.5 py-1.5 text-xs font-semibold text-amber-100">{sentence(event.proposed_status)}</span>
                       {event.gmail_thread_id && (
-                        <a className="inline-flex items-center gap-1 text-xs text-blue-300 hover:text-blue-200" href={`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(event.gmail_thread_id)}`} target="_blank" rel="noreferrer">
+                        <a className="inline-flex items-center gap-1 text-xs text-blue-300 hover:text-blue-200" href={`https://mail.google.com/mail/${event.account_email ? `?authuser=${encodeURIComponent(event.account_email)}` : "u/0/"}#all/${encodeURIComponent(event.gmail_thread_id)}`} target="_blank" rel="noreferrer">
                           Open in Gmail <ExternalLink size={11} />
                         </a>
                       )}

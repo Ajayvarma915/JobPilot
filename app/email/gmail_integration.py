@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -31,6 +32,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OAUTH_STATE_TTL_MINUTES = 10
 MAX_EMAIL_BODY_CHARS = 40_000
 MAX_STORED_SNIPPET_CHARS = 1_200
+MAX_GMAIL_ACCOUNTS = 5
+_SYNC_RUNNING = threading.Lock()  # one read of the mailboxes at a time
 
 EmailEventType = Literal[
     "application_confirmation",
@@ -137,7 +140,13 @@ def _client_secrets_path() -> Path:
     return PROJECT_ROOT / "credentials" / "gmail_oauth_client.json"
 
 
-def _token_path() -> Path:
+def _token_path(account_id: int = 1) -> Path:
+    """Where one account's sign-in is kept. The first account keeps the original file name."""
+    base = _base_token_path()
+    return base if account_id == 1 else base.with_name(f"{base.stem}_{account_id}{base.suffix}")
+
+
+def _base_token_path() -> Path:
     demo = _demo_private_dir()
     if demo:
         return demo / "tokens" / "gmail_token.json"
@@ -170,7 +179,7 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
         );
 
         CREATE TABLE IF NOT EXISTS email_sync_state (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
+            id INTEGER PRIMARY KEY,
             email_address TEXT,
             connected_at TEXT,
             last_sync_at TEXT,
@@ -247,6 +256,7 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE email_sync_state ADD COLUMN next_page_token TEXT")
     if "sync_query_days_back" not in sync_columns:
         connection.execute("ALTER TABLE email_sync_state ADD COLUMN sync_query_days_back INTEGER")
+    _allow_more_accounts(connection)
 
     # Preserve idempotency for events imported before the scanned-message index existed.
     connection.execute(
@@ -315,7 +325,47 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
             "INSERT INTO email_processing_migrations(name, applied_at) VALUES (?, ?)",
             (strict_migration, _utc_now()),
         )
+    _remember_which_account(connection)
     connection.commit()
+
+
+def _allow_more_accounts(connection: sqlite3.Connection) -> None:
+    """Older databases allowed exactly one account (CHECK id = 1). Rebuild that table, keeping its row."""
+    table = connection.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'email_sync_state'").fetchone()
+    if not table or "CHECK (id = 1)" not in table[0]:
+        return
+    columns = ("id, email_address, connected_at, last_sync_at, last_sync_imported, last_sync_scanned, "
+               "last_error, next_page_token, sync_query_days_back")
+    connection.executescript(
+        f"""
+        BEGIN;
+        CREATE TABLE email_sync_state_accounts (
+            id INTEGER PRIMARY KEY,
+            email_address TEXT,
+            connected_at TEXT,
+            last_sync_at TEXT,
+            last_sync_imported INTEGER NOT NULL DEFAULT 0,
+            last_sync_scanned INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT,
+            next_page_token TEXT,
+            sync_query_days_back INTEGER
+        );
+        INSERT INTO email_sync_state_accounts ({columns}) SELECT {columns} FROM email_sync_state;
+        DROP TABLE email_sync_state;
+        ALTER TABLE email_sync_state_accounts RENAME TO email_sync_state;
+        COMMIT;
+        """
+    )
+
+
+def _remember_which_account(connection: sqlite3.Connection) -> None:
+    """Note which mailbox each email came from, so "open in Gmail" opens the right one."""
+    untracked.ensure_table(connection)
+    for table in ("application_email_events", "email_application_suggestions"):
+        if "account_email" not in {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}:
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN account_email TEXT")
+            # Everything read before this came from the one account there was.
+            connection.execute(f"UPDATE {table} SET account_email = (SELECT email_address FROM email_sync_state WHERE id = 1)")
 
 
 def _credentials_file_configured() -> bool:
@@ -371,8 +421,8 @@ def _google_flow(
     return flow
 
 
-def _save_token(credentials: Any) -> None:
-    path = _token_path()
+def _save_token(credentials: Any, account_id: int = 1) -> None:
+    path = _token_path(account_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_suffix(path.suffix + ".tmp")
     temporary_path.write_text(credentials.to_json(), encoding="utf-8")
@@ -390,8 +440,8 @@ GMAIL_RECONNECT_MESSAGE = (
 )
 
 
-def _load_credentials() -> Any:
-    path = _token_path()
+def _load_credentials(account_id: int = 1) -> Any:
+    path = _token_path(account_id)
     if not path.is_file():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -427,7 +477,7 @@ def _load_credentials() -> Any:
         if not credentials.valid:
             if credentials.expired and credentials.refresh_token:
                 credentials.refresh(Request())
-                _save_token(credentials)
+                _save_token(credentials, account_id)
             else:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -451,8 +501,8 @@ def _load_credentials() -> Any:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=GMAIL_RECONNECT_MESSAGE) from exc
 
 
-def _gmail_service() -> Any:
-    credentials = _load_credentials()
+def _gmail_service(account_id: int = 1) -> Any:
+    credentials = _load_credentials(account_id)
     try:
         from googleapiclient.discovery import build
     except ImportError as exc:
@@ -904,6 +954,7 @@ def _event_dict(row: sqlite3.Row) -> dict[str, Any]:
         "id": row["id"],
         "gmail_message_id": row["gmail_message_id"],
         "gmail_thread_id": row["gmail_thread_id"],
+        "account_email": row["account_email"] if "account_email" in row.keys() else None,
         "received_at": row["received_at"],
         "sender": row["sender"],
         "subject": row["subject"],
@@ -1075,27 +1126,46 @@ def _gmail_query(days_back: int) -> str:
     )
 
 
+def _account_status(row: sqlite3.Row) -> dict[str, Any]:
+    signed_in = bool(_token_path(row["id"]).is_file() and row["email_address"])
+    needs_reconnect = bool(signed_in and row["last_error"] == GMAIL_RECONNECT_MESSAGE)
+    return {
+        "id": row["id"],
+        "email_address": row["email_address"],
+        "connected": signed_in and not needs_reconnect,
+        "needs_reconnect": needs_reconnect,
+        "connected_at": row["connected_at"],
+        "last_sync_at": row["last_sync_at"],
+        "last_sync_imported": row["last_sync_imported"],
+        "last_sync_scanned": row["last_sync_scanned"],
+        "last_error": row["last_error"],
+    }
+
+
 @router.get("/status")
 def get_email_status(
     connection: sqlite3.Connection = Depends(get_application_db),
 ) -> dict[str, Any]:
     _ensure_email_schema(connection)
-    row = connection.execute(
-        "SELECT * FROM email_sync_state WHERE id = 1"
-    ).fetchone()
-    signed_in = bool(_token_path().is_file() and row and row["email_address"])
-    needs_reconnect = bool(signed_in and row["last_error"] == GMAIL_RECONNECT_MESSAGE)
+    rows = connection.execute("SELECT * FROM email_sync_state ORDER BY id").fetchall()
+    accounts = [_account_status(row) for row in rows if row["email_address"]]
+    working = [account for account in accounts if account["connected"]]
+    # An account never read yet counts as the oldest, so the app reads it soon.
+    synced = [account["last_sync_at"] for account in working]
+    last_sync_at = (min(synced) if all(synced) else None) if working else (rows[0]["last_sync_at"] if rows else None)
     return {
         "provider": "gmail",
         "oauth_configured": _credentials_file_configured(),
-        "connected": signed_in and not needs_reconnect,
-        "needs_reconnect": needs_reconnect,
-        "email_address": row["email_address"] if row else None,
-        "connected_at": row["connected_at"] if row else None,
-        "last_sync_at": row["last_sync_at"] if row else None,
-        "last_sync_imported": row["last_sync_imported"] if row else 0,
-        "last_sync_scanned": row["last_sync_scanned"] if row else 0,
-        "last_error": row["last_error"] if row else None,
+        "connected": bool(working),
+        "needs_reconnect": any(account["needs_reconnect"] for account in accounts),
+        "email_address": accounts[0]["email_address"] if accounts else None,
+        "connected_at": accounts[0]["connected_at"] if accounts else None,
+        "last_sync_at": last_sync_at,
+        "last_sync_imported": sum(row["last_sync_imported"] for row in rows),
+        "last_sync_scanned": sum(row["last_sync_scanned"] for row in rows),
+        "last_error": next((row["last_error"] for row in rows if row["last_error"]), None),
+        "accounts": accounts,
+        "can_add_account": len(accounts) < MAX_GMAIL_ACCOUNTS,
         "requested_scope": GMAIL_READONLY_SCOPE,
         "stores_full_email_body": False,
     }
@@ -1103,6 +1173,7 @@ def get_email_status(
 
 @router.get("/oauth/start")
 def start_gmail_oauth(
+    account_id: int | None = Query(default=None, ge=1),
     connection: sqlite3.Connection = Depends(get_application_db),
 ) -> RedirectResponse:
     _ensure_email_schema(connection)
@@ -1121,11 +1192,13 @@ def start_gmail_oauth(
     connection.commit()
 
     flow = _google_flow(state)
-    authorization_url, _ = flow.authorization_url(
-        access_type="offline",
-        include_granted_scopes="true",
-        prompt="consent",
-    )
+    # "select_account" makes Google ask which account, so a second one can be added.
+    options = {"access_type": "offline", "include_granted_scopes": "true", "prompt": "select_account consent"}
+    if account_id:  # reconnecting: point Google at the same address
+        row = connection.execute("SELECT email_address FROM email_sync_state WHERE id = ?", (account_id,)).fetchone()
+        if row and row["email_address"]:
+            options["login_hint"] = row["email_address"]
+    authorization_url, _ = flow.authorization_url(**options)
     # google-auth-oauthlib 1.5.x generates a PKCE verifier when creating the
     # authorization URL. Persist that exact verifier for the callback request;
     # creating a new Flow in the callback must not generate a different one.
@@ -1213,7 +1286,8 @@ def complete_gmail_oauth(
         email_address = str(profile.get("emailAddress", "")).strip()
         if not email_address:
             raise ValueError("Google returned no Gmail address")
-        _save_token(credentials)
+        account_id = _account_slot(connection, email_address)
+        _save_token(credentials, account_id)
     except HTTPException:
         raise
     except Exception as exc:
@@ -1229,13 +1303,17 @@ def complete_gmail_oauth(
     connection.execute(
         """
         INSERT INTO email_sync_state (id, email_address, connected_at, last_error)
-        VALUES (1, ?, ?, NULL)
+        VALUES (?, ?, ?, NULL)
         ON CONFLICT(id) DO UPDATE SET
+            next_page_token = CASE WHEN lower(COALESCE(email_sync_state.email_address, '')) = lower(excluded.email_address)
+                                   THEN email_sync_state.next_page_token END,
+            last_sync_at = CASE WHEN lower(COALESCE(email_sync_state.email_address, '')) = lower(excluded.email_address)
+                                THEN email_sync_state.last_sync_at END,
             email_address = excluded.email_address,
             connected_at = excluded.connected_at,
             last_error = NULL
         """,
-        (email_address, _utc_now()),
+        (account_id, email_address, _utc_now()),
     )
     connection.commit()
     safe_email = html.escape(email_address)
@@ -1254,6 +1332,20 @@ def complete_gmail_oauth(
     )
     response.delete_cookie("jobpilot_gmail_oauth_state", path="/api/email/oauth")
     return response
+
+
+def _account_slot(connection: sqlite3.Connection, email_address: str) -> int:
+    """The same address keeps its place; a new one takes a free place or the next number."""
+    rows = connection.execute("SELECT id, email_address FROM email_sync_state ORDER BY id").fetchall()
+    for row in rows:
+        if (row["email_address"] or "").casefold() == email_address.casefold():
+            return int(row["id"])
+    free = next((int(row["id"]) for row in rows if not row["email_address"]), None)
+    if free:
+        return free
+    if len(rows) >= MAX_GMAIL_ACCOUNTS:
+        raise HTTPException(status_code=409, detail=f"JobPilot can read up to {MAX_GMAIL_ACCOUNTS} Gmail accounts. Disconnect one first.")
+    return max((int(row["id"]) for row in rows), default=0) + 1
 
 
 def _service_for_credentials(credentials: Any) -> Any:
@@ -1297,17 +1389,13 @@ def put_email_settings(request: EmailSettings, connection: sqlite3.Connection = 
 MAX_LISTED_PER_SYNC = 5000
 
 
-@router.post("/sync")
-def sync_gmail(
-    request: GmailSyncRequest,
-    connection: sqlite3.Connection = Depends(get_application_db),
-) -> dict[str, Any]:
-    _ensure_email_schema(connection)
+def _sync_account(connection: sqlite3.Connection, account_id: int, request: GmailSyncRequest) -> dict[str, Any]:
+    """Read one mailbox. Raises when it cannot be read, after noting why against that account."""
     try:
-        service = _gmail_service()
+        service = _gmail_service(account_id)
     except HTTPException as exc:
         if exc.detail == GMAIL_RECONNECT_MESSAGE:
-            connection.execute("UPDATE email_sync_state SET last_error = ? WHERE id = 1", (GMAIL_RECONNECT_MESSAGE,))
+            connection.execute("UPDATE email_sync_state SET last_error = ? WHERE id = ?", (GMAIL_RECONNECT_MESSAGE, account_id))
             connection.commit()
         raise
     scanned = 0
@@ -1318,8 +1406,10 @@ def sync_gmail(
     query = _gmail_query(request.days_back)
 
     sync_state = connection.execute(
-        "SELECT next_page_token, sync_query_days_back FROM email_sync_state WHERE id = 1"
+        "SELECT next_page_token, sync_query_days_back FROM email_sync_state WHERE id = ?", (account_id,)
     ).fetchone()
+    owner = connection.execute("SELECT email_address FROM email_sync_state WHERE id = ?", (account_id,)).fetchone()
+    account_email = owner["email_address"] if owner else None
     stored_token: str | None = None
     if (
         sync_state
@@ -1356,7 +1446,7 @@ def sync_gmail(
                     raise
                 logger.info("Stored Gmail page token failed; restarting from the newest result page")
                 token = None
-                connection.execute("UPDATE email_sync_state SET next_page_token = NULL WHERE id = 1")
+                connection.execute("UPDATE email_sync_state SET next_page_token = NULL WHERE id = ?", (account_id,))
                 connection.commit()
                 list_args.pop("pageToken", None)
                 listing = service.users().messages().list(**list_args).execute()
@@ -1386,6 +1476,13 @@ def sync_gmail(
                 try:
                     message = service.users().messages().get(userId="me", id=message_id, format="full").execute(num_retries=4)
                     outcome = _record_message(connection, message)
+                    for table in ("application_email_events", "email_application_suggestions"):
+                        connection.execute(
+                            f"UPDATE {table} SET account_email = ? WHERE gmail_message_id = ? AND account_email IS NULL",
+                            (account_email, message_id),
+                        )
+                    # Save each email at once: the database must not stay locked while the next one downloads.
+                    connection.commit()
                     if outcome in ("imported", "auto_applied"):
                         imported += 1
                         if outcome == "auto_applied":
@@ -1397,6 +1494,7 @@ def sync_gmail(
                     else:
                         errors += 1
                 except Exception as exc:
+                    connection.rollback()
                     errors += 1
                     logger.warning(
                         "Skipping Gmail message after retrieval/parse error (%s)",
@@ -1431,10 +1529,10 @@ def sync_gmail(
         connection.execute(
             """
             INSERT INTO email_sync_state (id, last_error)
-            VALUES (1, ?)
+            VALUES (?, ?)
             ON CONFLICT(id) DO UPDATE SET last_error = excluded.last_error
             """,
-            (f"Gmail sync failed ({type(exc).__name__}).",),
+            (account_id, f"Gmail sync failed ({type(exc).__name__})."),
         )
         connection.commit()
         raise HTTPException(
@@ -1442,21 +1540,12 @@ def sync_gmail(
             detail="Gmail sync failed. Check the connection and try again.",
         ) from exc
 
-    # Applications made outside JobPilot: add the clear ones (unless you turned automatic updates off).
-    auto_tracked = untracked.auto_track(connection) if _auto_update_enabled(connection) else 0
-    if auto_tracked:
-        # Interview or rejection emails for these jobs were read before the job was tracked, and matched
-        # nothing. Read them once more; the next batch adds nothing new, so this cannot loop.
-        connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
-        page_token = None
-
-    now = _utc_now()
     connection.execute(
         """
         INSERT INTO email_sync_state (
             id, last_sync_at, last_sync_imported, last_sync_scanned,
             last_error, next_page_token, sync_query_days_back
-        ) VALUES (1, ?, ?, ?, NULL, ?, ?)
+        ) VALUES (?, ?, ?, ?, NULL, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             last_sync_at = excluded.last_sync_at,
             last_sync_imported = excluded.last_sync_imported,
@@ -1465,21 +1554,61 @@ def sync_gmail(
             next_page_token = excluded.next_page_token,
             sync_query_days_back = excluded.sync_query_days_back
         """,
-        (now, imported, scanned, page_token, request.days_back),
+        (account_id, _utc_now(), imported, scanned, page_token, request.days_back),
     )
+    connection.commit()
+    return {
+        "scanned": scanned, "imported": imported, "duplicates": duplicates, "unclassified": unclassified,
+        "errors": errors, "auto_applied": auto_applied, "more_pages": bool(page_token),
+    }
+
+
+@router.post("/sync")
+def sync_gmail(
+    request: GmailSyncRequest,
+    connection: sqlite3.Connection = Depends(get_application_db),
+) -> dict[str, Any]:
+    if not _SYNC_RUNNING.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Gmail is already being read. Wait for it to finish, then press Sync again.")
+    try:
+        return _sync_all_accounts(connection, request)
+    finally:
+        _SYNC_RUNNING.release()
+
+
+def _sync_all_accounts(connection: sqlite3.Connection, request: GmailSyncRequest) -> dict[str, Any]:
+    _ensure_email_schema(connection)
+    rows = connection.execute("SELECT id, email_address FROM email_sync_state WHERE email_address IS NOT NULL ORDER BY id").fetchall()
+    accounts = [(int(row["id"]), row["email_address"]) for row in rows] or [(1, None)]
+    results: list[dict[str, Any]] = []
+    failures: list[tuple[str | None, HTTPException]] = []
+    for account_id, email_address in accounts:
+        try:
+            results.append(_sync_account(connection, account_id, request))
+        except HTTPException as exc:  # one broken mailbox must not stop the others
+            failures.append((email_address, exc))
+    if not results:
+        raise failures[0][1]
+
+    totals = {key: sum(result[key] for result in results)
+              for key in ("scanned", "imported", "duplicates", "unclassified", "errors", "auto_applied")}
+
+    # Applications made outside JobPilot: add the clear ones (unless you turned automatic updates off).
+    auto_tracked = untracked.auto_track(connection) if _auto_update_enabled(connection) else 0
+    if auto_tracked:
+        # Interview or rejection emails for these jobs were read before the job was tracked, and matched
+        # nothing. Read them once more; the next batch adds nothing new, so this cannot loop.
+        connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
+        connection.execute("UPDATE email_sync_state SET next_page_token = NULL")
     connection.commit()
     return {
         "status": "completed",
         "query_days_back": request.days_back,
-        "scanned": scanned,
-        "imported": imported,
-        "duplicates": duplicates,
-        "unclassified": unclassified,
-        "errors": errors,
-        "review_required": imported - auto_applied,
-        "auto_applied": auto_applied,
+        **totals,
+        "review_required": totals["imported"] - totals["auto_applied"],
         "auto_tracked": auto_tracked,
-        "more_pages_pending": bool(page_token) or bool(auto_tracked),
+        "more_pages_pending": any(result["more_pages"] for result in results) or bool(auto_tracked),
+        "account_errors": [{"email_address": email_address, "detail": str(exc.detail)} for email_address, exc in failures],
         "full_email_bodies_stored": False,
         "note": (
             "Clear matches update your applications automatically (see the Approved tab); the rest wait for you to approve or ignore. "
@@ -1669,28 +1798,28 @@ def review_email_event(
 
 @router.post("/disconnect")
 def disconnect_gmail(
+    account_id: int | None = Query(default=None, ge=1),
     connection: sqlite3.Connection = Depends(get_application_db),
 ) -> dict[str, Any]:
+    """Forget one account's sign-in, or every account's when none is named."""
     _ensure_email_schema(connection)
-    token_path = _token_path()
-    try:
-        if token_path.exists():
-            token_path.unlink()
-    except OSError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Could not remove the local Gmail token. Close processes using the file and retry.",
-        ) from exc
-    connection.execute(
-        """
-        INSERT INTO email_sync_state (id, email_address, connected_at, last_error)
-        VALUES (1, NULL, NULL, NULL)
-        ON CONFLICT(id) DO UPDATE SET
-            email_address = NULL,
-            connected_at = NULL,
-            last_error = NULL
-        """
-    )
+    known = [int(row["id"]) for row in connection.execute("SELECT id FROM email_sync_state")]
+    for target in [account_id] if account_id else sorted({1, *known}):
+        token_path = _token_path(target)
+        try:
+            if token_path.exists():
+                token_path.unlink()
+        except OSError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Could not remove the local Gmail token. Close processes using the file and retry.",
+            ) from exc
+        if target == 1:  # the first place is kept, empty, so its sync history stays
+            connection.execute(
+                "UPDATE email_sync_state SET email_address = NULL, connected_at = NULL, last_error = NULL WHERE id = 1"
+            )
+        else:
+            connection.execute("DELETE FROM email_sync_state WHERE id = ?", (target,))
     connection.commit()
     return {
         "connected": False,
