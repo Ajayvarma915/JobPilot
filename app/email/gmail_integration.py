@@ -302,6 +302,14 @@ def _ensure_email_schema(connection: sqlite3.Connection) -> None:
         if connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'email_sync_state'").fetchone():
             connection.execute("UPDATE email_sync_state SET next_page_token = NULL")
         connection.execute("INSERT INTO email_processing_migrations(name, applied_at) VALUES (?, ?)", (wider_migration, _utc_now()))
+    # One-time: read again the mail that was skipped before rejections in LinkedIn's formatted copy and
+    # LinkedIn job titles were understood. Waiting suggestions are filled in, not removed.
+    linkedin_migration = "linkedin_text_and_rejections_v5"
+    if not connection.execute("SELECT 1 FROM email_processing_migrations WHERE name = ?", (linkedin_migration,)).fetchone():
+        connection.execute("DELETE FROM email_scanned_messages WHERE disposition = 'unclassified'")
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'email_sync_state'").fetchone():
+            connection.execute("UPDATE email_sync_state SET next_page_token = NULL")
+        connection.execute("INSERT INTO email_processing_migrations(name, applied_at) VALUES (?, ?)", (linkedin_migration, _utc_now()))
     strict_migration = "strict_submitted_application_events_v1"
     migration_done = connection.execute(
         "SELECT 1 FROM email_processing_migrations WHERE name = ?",
@@ -541,6 +549,22 @@ _AFTER_REVIEW_REJECTION_RE = re.compile(
     r"not to proceed|not be proceeding|unable to|unfortunately|other candidates|not been selected|not selected)\b"
 )
 
+# A rejection said outright ("we have decided not to proceed forward with your application"), in the many
+# ways it is worded. These often open with "thank you for applying", so they are read before confirmations.
+_STATED_REJECTION_RE = re.compile(
+    r"\b(?:decided|chosen|elected) not to (?:proceed|move|progress|continue|go)(?: forward| ahead| further)? with (?:your|this) "
+    r"(?:application|candidacy|profile)\b"
+    r"|\b(?:will|are|am|shall) not (?:be )?(?:proceeding|moving|progressing|continuing|going)(?: forward| ahead| further)? with (?:your|this) "
+    r"(?:application|candidacy|profile)\b"
+    r"|\b(?:identified|selected|found) other (?:applicants|candidates) (?:who|whose)\b"
+)
+
+
+def _said_outright(text: str, pattern: re.Pattern[str]) -> bool:
+    """True for a plain rejection sentence, but not for "if we have decided not to ..."."""
+    return any(not re.search(r"\bif (?:we|you|your)\b", text[max(0, found.start() - 40):found.start()])
+               for found in pattern.finditer(text))
+
 
 def classify_email(
     *,
@@ -713,11 +737,15 @@ def classify_email(
     )
 
     # Many rejections open with "thank you for applying", so the verdict further down has to be read first.
-    if _AFTER_REVIEW_REJECTION_RE.search(text):
+    if _AFTER_REVIEW_REJECTION_RE.search(text) or _said_outright(text, _STATED_REJECTION_RE):
         return {"event_type": "rejection", "confidence": 0.96, "proposed_status": PROPOSED_STATUS_BY_EVENT["rejection"]}
 
     for event_type, phrases, confidence in rules:
-        if any(phrase in text for phrase in phrases):
+        if event_type == "rejection":
+            found = any(_said_outright(text, re.compile(re.escape(phrase))) for phrase in phrases)
+        else:
+            found = any(phrase in text for phrase in phrases)
+        if found:
             return {
                 "event_type": event_type,
                 "confidence": confidence,
@@ -725,6 +753,10 @@ def classify_email(
             }
 
     return None
+
+_LINKEDIN_EXTRAS_RE = re.compile(
+    r"Top jobs looking for your skills|View similar jobs|Now, take these next steps|This email was intended for", re.IGNORECASE)
+
 
 def _extract_body_text(payload: dict[str, Any] | None) -> str:
     if not payload:
@@ -754,6 +786,11 @@ def _extract_body_text(payload: dict[str, Any] | None) -> str:
                 visit(child)
 
     visit(payload)
+    # LinkedIn's plain-text copy leaves out what matters: a rejection says only "Your update from Acme".
+    # Read its formatted copy, and stop before the list of other jobs it adds underneath.
+    from_linkedin = "linkedin.com" in _message_headers(payload).get("from", "").lower()
+    if from_linkedin and html_parts:
+        plain_parts = []
     if plain_parts:
         raw_text = "\n".join(plain_parts)
     elif html_parts:
@@ -762,7 +799,10 @@ def _extract_body_text(payload: dict[str, Any] | None) -> str:
         raw_text = " ".join(parser.parts)
     else:
         raw_text = ""
-    return re.sub(r"\s+", " ", html.unescape(raw_text)).strip()[:MAX_EMAIL_BODY_CHARS]
+    text_value = re.sub(r"\s+", " ", html.unescape(raw_text)).strip()
+    if from_linkedin:
+        text_value = _LINKEDIN_EXTRAS_RE.split(text_value, maxsplit=1)[0].strip()
+    return text_value[:MAX_EMAIL_BODY_CHARS]
 
 
 def _message_headers(payload: dict[str, Any] | None) -> dict[str, str]:

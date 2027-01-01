@@ -136,6 +136,10 @@ _COMPANY_IN_TEXT = re.compile(
 def best_company(sender: str, subject: str, snippet: str, body_text: str) -> str:
     """The company named in the message itself ("Thank you for applying to Coinbase") if there is one,
     otherwise the one the sender suggests."""
+    # LinkedIn's subject ends with the company exactly as written, even "super.money".
+    sent = re.search(r"application was sent to (?P<c>[^\n!|]{2,60}?)\s*$", (subject or "").strip(), re.IGNORECASE)
+    if sent and "linkedin.com" in sender.lower():
+        return sent.group("c").strip()
     for text in (subject, snippet, body_text):
         found = _COMPANY_IN_TEXT.search(re.sub(r"[ \t]+", " ", text or ""))
         if found:
@@ -152,7 +156,9 @@ def _linkedin_title(company: str, body_text: str) -> str:
     if not company:
         return ""
     name = re.escape(company)
-    found = re.search(rf"sent to {name}(?:\s+{name})?\s+(?P<t>.{{3,90}}?)\s+{name}\s*[·|•]", re.sub(r"\s+", " ", body_text or ""))
+    # The heading may be repeated before the title, so the title itself never contains "sent to".
+    found = re.search(rf"sent to {name}(?:\s+{name})?\s+(?P<t>(?:(?!sent to ).){{3,90}}?)\s+{name}\s*[·|•]",
+                      re.sub(r"\s+", " ", body_text or ""))
     return found.group("t").strip(" -:") if found else ""
 
 
@@ -184,9 +190,12 @@ def record_suggestion(connection: sqlite3.Connection, *, message_id: str, receiv
     ensure_table(connection)
     connection.execute(
         """
-        INSERT OR IGNORE INTO email_application_suggestions
+        INSERT INTO email_application_suggestions
             (gmail_message_id, company_guess, title_guess, subject, sender, received_at, created_at, job_code)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(gmail_message_id) DO UPDATE SET
+            company_guess = excluded.company_guess, title_guess = excluded.title_guess, job_code = excluded.job_code
+        WHERE status = 'pending'
         """,
         (message_id, best_company(sender, subject, snippet, body_text)[:255], guess_title(subject, snippet, body_text)[:255], subject[:300], sender[:300],
          received_at, _utc_now(), job_code(subject, body_text)[:40]),

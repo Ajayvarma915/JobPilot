@@ -274,6 +274,55 @@ class GmailIntegrationTests(unittest.TestCase):
             body_text="We received your application. After review by our team, we will contact you. If you are not selected we will keep your resume.")
         self.assertEqual(confirmed["event_type"], "application_confirmation", "a promise to review is not a rejection")
 
+    def test_linkedin_mail_is_read_from_its_formatted_copy(self) -> None:
+        """Regression: LinkedIn's plain text lacks the job title's separator and the whole rejection."""
+        import base64
+        from app.email import untracked
+
+        def part(mime: str, text: str) -> dict:
+            return {"mimeType": mime, "body": {"data": base64.urlsafe_b64encode(text.encode()).decode()}}
+
+        def payload(sender: str, plain: str, formatted: str) -> dict:
+            return {"headers": [{"name": "From", "value": sender}], "parts": [part("text/plain", plain), part("text/html", formatted)]}
+
+        linkedin = "LinkedIn <jobs-noreply@linkedin.com>"
+        sent = self.email_module._extract_body_text(payload(
+            linkedin, "Your application was sent to super.money super.money View job",
+            "<p>Your application was sent to super.money</p><h1>Your application was sent to super.money</h1>"
+            "<p>Software Engineer</p><p>super.money · Bengaluru</p><p>View similar jobs</p><p>Tester Other · Pune</p>"))
+        subject = "Ravi, your application was sent to super.money"
+        self.assertNotIn("Tester", sent, "other jobs listed underneath are not part of this email")
+        self.assertEqual((untracked.best_company(linkedin, subject, "", sent), untracked.guess_title(subject, "", sent)),
+                         ("super.money", "Software Engineer"))
+
+        rejection = self.email_module._extract_body_text(payload(
+            linkedin, "Your update from Acme",
+            "<p>Your update from Acme</p><p>Unfortunately, we will not be moving forward with your application.</p>"
+            "<p>Top jobs looking for your skills</p>"))
+        found = self.email_module.classify_email(subject="Your application to Software Engineer at Acme", sender=linkedin, body_text=rejection)
+        self.assertEqual(found and found["event_type"], "rejection")
+
+        other = self.email_module._extract_body_text(payload("Acme <careers@acme.com>", "Plain copy", "<p>Formatted copy</p>"))
+        self.assertEqual(other, "Plain copy", "other senders are read as before")
+
+    def test_rejections_that_open_with_thanks_are_not_confirmations(self) -> None:
+        """Regression: a Workday rejection was read as a confirmation and marked the job Applied."""
+        for sentence in (
+            "Unfortunately, we have decided not to proceed forward with your application as we have identified other applicants "
+            "who more closely align with our needs.",
+            "We have chosen not to move ahead with your candidacy.",
+            "We will not be progressing further with your profile.",
+        ):
+            with self.subTest(sentence=sentence[:50]):
+                found = self.email_module.classify_email(
+                    subject="Ravi, your Acme Application for Software Engineer", sender="acme@myworkday.com",
+                    body_text="Thank you for applying for the Software Engineer position at Acme! " + sentence)
+                self.assertEqual(found and found["event_type"], "rejection")
+        confirmed = self.email_module.classify_email(
+            subject="Thank you for applying to Acme",
+            body_text="We received your application. If we have decided not to proceed with your application we will write to you.")
+        self.assertEqual(confirmed["event_type"], "application_confirmation", "a promise to write is not a rejection")
+
     def test_applications_made_elsewhere_are_tracked_automatically(self) -> None:
         from app.email import untracked
 
